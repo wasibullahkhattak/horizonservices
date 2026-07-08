@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role !== 'Admin' && role !== 'Managing Director') { window.location.href = '/index.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal - Horizon Goods</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        
+        .portal-header {
+            margin-bottom: 3rem;
+        }
+        .card {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 3rem;
+            backdrop-filter: blur(10px);
+            margin-bottom: 2rem;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+            text-align: left;
+        }
+        .data-table th, .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+        .data-table th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            color: var(--primary);
+            text-align: center;
+        }
+        .data-table td {
+            text-align: center;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            margin: 0 0.25rem;
+            transition: transform 0.2s;
+        }
+        .action-btn:hover { transform: scale(1.2); }
+        .form-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            max-width: 500px;
+            margin: 0 auto 2rem auto;
+        }
+        .audit-info {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        input, select {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            text-align: center;
+        }
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        select option {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html" class="active">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div class="portal-header">
+            <h2 style="font-size: 2.5rem; margin-bottom: 0.5rem;">Data Entry Portal</h2>
+            <p style="color: var(--text-muted);">Securely manage your financial records</p>
+        </div>
+        
+        <div class="card">
+            <h3 id="formTitle" style="margin-bottom: 2rem; font-size: 1.5rem;">Add New Project</h3>
+            <form id="addProjectForm" style="margin-top: 1.5rem;">
+                <input type="hidden" id="editId" value="">
+                <div class="form-grid">
+                    <input type="text" id="pName" placeholder="Project Name" required>
+                    <select id="pStatus" required>
+                        <option value="active">Active</option>
+                        <option value="approved">Approved</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                    <input type="number" id="pRevenue" placeholder="Total Revenue (PKR)" required>
+                </div>
+                <button type="submit" id="submitBtn" class="cta-button">Save Project Entry</button>
+                <button type="button" id="cancelEditBtn" class="cta-button" style="display: none; background: transparent; border: 1px solid var(--primary); margin-left: 1rem;">Cancel</button>
+            </form>
+        </div>
+
+        <div class="card" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+            <h3 style="margin-bottom: 1.5rem;">Data Entry Records</h3>
+            <input type="text" id="searchProjects" placeholder="Search by Project Name, Status..." style="margin-bottom: 1.5rem; max-width: 500px; padding: 0.8rem; border-radius: 8px; border: 1px solid var(--primary); background: rgba(0,0,0,0.2); color: white;" onkeyup="filterTable('searchProjects', 'projectsTableBody')">
+            <div style="width: 100%; overflow-x: auto;">
+                <table class="data-table" style="width: 100%; text-align: center;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Project Name</th>
+                            <th>Status</th>
+                            <th>Revenue</th>
+                            <th>Audit Log (Created By/Time)</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="projectsTableBody">
+                        <!-- Data injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- User Management Section -->
+        <div class="card" style="margin-top: 2rem;">
+            <h3 style="margin-bottom: 2rem; font-size: 1.5rem;">👥 User Management</h3>
+            <form id="addUserForm" style="margin-bottom: 2rem;">
+                <div class="form-grid">
+                    <input type="text" id="newUsername" placeholder="Username" required>
+                    <input type="password" id="newPassword" placeholder="Password" required>
+                    <select id="userRole" required>
+                        <option value="Staff">Employee / Staff</option>
+                        <option value="Admin">Admin</option>
+                        <option value="Managing Director">Managing Director</option>
+                        <option value="Investor">Investor</option>
+                    </select>
+                    <div id="linkedClientGroup" style="display: none;">
+                        <select id="linkedClientSelect" style="display: none;">
+                            <option value="">-- None --</option>
+                        </select>
+                        <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-top: 1rem; margin-bottom: 0.5rem;">Committed Amount (PKR):</label>
+                        <input type="number" id="newCommittedAmount" placeholder="e.g. 5000000" style="width: 100%;">
+                        <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-top: 1rem; margin-bottom: 0.5rem;">Profit Percentage (%):</label>
+                        <input type="number" step="0.1" id="newProfitPercentage" placeholder="e.g. 40" style="width: 100%;">
+                    </div>
+                </div>
+                <button type="submit" class="cta-button">Create User</button>
+            </form>
+
+            <h4 style="margin-bottom: 1rem; color: var(--text-muted);">Existing Users</h4>
+            <div style="width: 100%; overflow-x: auto;">
+                <table class="data-table" style="width: 100%; text-align: center;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Role</th>
+                            <th>Investor Details (Client | Amt | %)</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                    </tbody>
+                </table>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                if(e) e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+// Load Projects
+        async function loadProjects() {
+            try {
+                const res = await fetch('/api/projects', { 
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    cache: 'no-store'
+                });
+                const projects = await res.json();
+                const tbody = document.getElementById('projectsTableBody');
+                tbody.innerHTML = '';
+                
+                projects.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${p.id}</td>
+                        <td style="font-weight: 600;">${p.name}</td>
+                        <td><span style="color: ${p.status === 'completed' ? '#10b981' : '#3b82f6'};">${p.status.toUpperCase()}</span></td>
+                        <td>PKR ${p.revenue.toLocaleString()}</td>
+                        <td class="audit-info">
+                            User: <strong>${p.created_by}</strong><br>
+                            ${p.created_at}
+                        </td>
+                        <td>
+                            <button class="action-btn" onclick="editProject(${p.id}, '${p.name.replace(/'/g, "\\'")}', '${p.status}', ${p.revenue})" title="Edit Project">✏️</button>
+                            <button class="action-btn" onclick="exportPDF(${p.id})" title="Export PDF">📄</button>
+                            <button class="action-btn" onclick="shareWhatsApp(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Share on WhatsApp">💬</button>
+                            <button class="action-btn" onclick="deleteProject(${p.id})" title="Delete">🗑️</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error('Failed to load projects');
+            }
+        }
+
+        // Edit Project Mode
+        function editProject(id, name, status, revenue) {
+            document.getElementById('editId').value = id;
+            document.getElementById('pName').value = name;
+            document.getElementById('pStatus').value = status;
+            document.getElementById('pRevenue').value = revenue;
+            
+            document.getElementById('formTitle').textContent = 'Edit Project';
+            document.getElementById('submitBtn').textContent = 'Update Project';
+            document.getElementById('cancelEditBtn').style.display = 'inline-block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Cancel Edit
+        document.getElementById('cancelEditBtn').addEventListener('click', () => {
+            document.getElementById('addProjectForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('formTitle').textContent = 'Add New Project';
+            document.getElementById('submitBtn').textContent = 'Save Project Entry';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+        });
+
+        // Add / Update Project
+        document.getElementById('addProjectForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const payload = {
+                name: document.getElementById('pName').value,
+                status: document.getElementById('pStatus').value,
+                revenue: parseFloat(document.getElementById('pRevenue').value)
+            };
+            
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `/api/projects/${id}` : '/api/projects';
+
+            await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            });
+            
+            document.getElementById('cancelEditBtn').click(); // Reset form state
+            loadProjects();
+        });
+
+        // Delete Project
+        async function deleteProject(id) {
+            if (confirm('Are you sure you want to delete this project?')) {
+                await fetch(`/api/projects/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                loadProjects();
+            }
+        }
+
+        // Export PDF
+        function exportPDF(id) {
+            window.open(`/api/projects/${id}/pdf?token=${token}`, '_blank');
+        }
+
+        // Share to WhatsApp
+        function shareWhatsApp(id, name) {
+            const pdfUrl = `${window.location.origin}/api/projects/${id}/pdf?token=${token}`;
+            const text = encodeURIComponent(`Hello! Here is the latest financial PDF report for the project "${name}". Please review it securely here: ${pdfUrl}`);
+            window.open(`https://wa.me/?text=${text}`, '_blank');
+        }
+
+        // Init
+        loadProjects();
+        loadUsers();
+        loadClientsForDropdown();
+
+        // ---- USER MANAGEMENT ----
+        async function loadClientsForDropdown() {
+            try {
+                const res = await fetch('/api/clients', { 
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    cache: 'no-store'
+                });
+                const clients = await res.json();
+                const sel = document.getElementById('linkedClientSelect');
+                sel.innerHTML = '<option value="">-- None --</option>';
+                clients.forEach(c => {
+                    sel.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+                });
+            } catch(e) {}
+        }
+
+        // Show/hide linked client dropdown based on role
+        document.getElementById('userRole').addEventListener('change', function() {
+            document.getElementById('linkedClientGroup').style.display = this.value === 'Investor' ? 'block' : 'none';
+        });
+
+        
+        // Edit User Logic
+        window.addEventListener('DOMContentLoaded', () => { document.getElementById('editUserRole').addEventListener('change', function() {
+            document.getElementById('editLinkedClientGroup').style.display = this.value === 'Investor' ? 'block' : 'none';
+        }); });
+
+        function openEditModal(userStrEnc) {
+            const u = JSON.parse(decodeURIComponent(userStrEnc));
+            document.getElementById('editUserId').value = u.id;
+            document.getElementById('editUsername').value = u.username;
+            document.getElementById('editPassword').value = '';
+            document.getElementById('editUserRole').value = u.role;
+            
+            // Populate clients dropdown
+            const editClientSel = document.getElementById('editLinkedClientSelect');
+            const sourceSel = document.getElementById('linkedClientSelect');
+            editClientSel.innerHTML = sourceSel.innerHTML;
+            
+            if (u.role === 'Investor') {
+                document.getElementById('editLinkedClientGroup').style.display = 'block';
+                editClientSel.value = u.linked_client || '';
+                document.getElementById('editCommittedAmount').value = u.committed_amount || 0;
+                document.getElementById('editProfitPercentage').value = u.profit_percentage || 0;
+            } else {
+                document.getElementById('editLinkedClientGroup').style.display = 'none';
+                editClientSel.value = '';
+                document.getElementById('editCommittedAmount').value = '';
+                document.getElementById('editProfitPercentage').value = '';
+            }
+            
+            document.getElementById('editUserModal').style.display = 'flex';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => { 
+            document.getElementById('editUserForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('editUserId').value;
+                const role = document.getElementById('editUserRole').value;
+                const payload = {
+                    username: document.getElementById('editUsername').value,
+                    password: document.getElementById('editPassword').value,
+                    role: role
+                };
+                
+                if (role === 'Investor') {
+                    payload.linked_client = document.getElementById('editLinkedClientSelect').value;
+                    payload.committed_amount = parseFloat(document.getElementById('editCommittedAmount').value) || 0;
+                    payload.profit_percentage = parseFloat(document.getElementById('editProfitPercentage').value) || 0;
+                }
+                
+                const res = await fetch(`/api/users/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (res.ok) {
+                    alert('User updated successfully!');
+                    document.getElementById('editUserModal').style.display = 'none';
+                    loadUsers();
+                } else {
+                    const data = await res.json();
+                    alert(data.message || 'Failed to update user');
+                }
+            });
+        });
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/users', { 
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    cache: 'no-store'
+                });
+                const users = await res.json();
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = '';
+
+                users.forEach(u => {
+                    const tr = document.createElement('tr');
+                    let details = '-';
+                    if (u.role === 'Investor') {
+                        details = `<div>Client: <strong style="color:#f59e0b">${u.linked_client || 'None'}</strong></div>
+                                   <div>Committed: <strong style="color:#10b981">PKR ${Number(u.committed_amount || 0).toLocaleString()}</strong></div>
+                                   <div>Share: <strong style="color:#3b82f6">${u.profit_percentage || 0}%</strong></div>`;
+                    }
+                    tr.innerHTML = `
+                        <td>${u.id}</td>
+                        <td style="font-weight: 600;">${u.username}</td>
+                        <td><span style="color: ${u.role === 'Admin' ? '#3b82f6' : u.role === 'Investor' ? '#f59e0b' : '#10b981'}; font-weight: 600;">${u.role}</span></td>
+                        <td style="font-size: 0.85rem; color: var(--text-muted); text-align: left; line-height: 1.4;">${details}</td>
+                        <td>
+                            <button class="action-btn" onclick="openEditModal('${encodeURIComponent(JSON.stringify(u)).replace(/'/g, '%27')}')" title="Edit User">✏️</button>
+                            <button class="action-btn" onclick="deleteUser(${u.id})" title="Delete User">🗑️</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch(e) {
+                console.error('Failed to load users');
+            }
+        }
+
+        document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const role = document.getElementById('userRole').value;
+            const payload = {
+                username: document.getElementById('newUsername').value,
+                password: document.getElementById('newPassword').value,
+                role: role
+            };
+            if (role === 'Investor') {
+                payload.linked_client = document.getElementById('linkedClientSelect').value;
+                payload.committed_amount = parseFloat(document.getElementById('newCommittedAmount').value) || 0;
+                payload.profit_percentage = parseFloat(document.getElementById('newProfitPercentage').value) || 0;
+            }
+            
+            const res = await fetch('/api/users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            
+            if (res.ok) {
+                alert('User created successfully!');
+                document.getElementById('addUserForm').reset();
+                document.getElementById('linkedClientGroup').style.display = 'none';
+                loadUsers();
+            } else {
+                alert(data.message || 'Failed to create user');
+            }
+        });
+
+        async function deleteUser(id) {
+            if (confirm('Are you sure you want to delete this user?')) {
+                await fetch(`/api/users/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                loadUsers();
+            }
+        }
+    </script>
+    <script src="script.js"></script>
+
+    <div id="editUserModal" class="modal-overlay" style="justify-content: center; padding-left: 280px; align-items: flex-start; overflow-y: auto; padding-top: 5vh; padding-bottom: 5vh;">
+        <div class="modal-content">
+            <h3>Edit User</h3>
+            <form id="editUserForm">
+                <input type="hidden" id="editUserId">
+                <input type="text" id="editUsername" placeholder="Username" required>
+                <input type="password" id="editPassword" placeholder="New Password (leave blank to keep)">
+                <select id="editUserRole" required>
+                    <option value="Staff">Employee / Staff</option>
+                    <option value="Admin">Admin</option>
+                    <option value="Managing Director">Managing Director</option>
+                    <option value="Investor">Investor</option>
+                </select>
+                <div id="editLinkedClientGroup" style="display: none; background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #334155; margin-bottom: 1rem;">
+                    <label style="color:var(--text-muted); font-size:0.85rem; margin-bottom:0.5rem; display:block;">Linked Client:</label>
+                    <select id="editLinkedClientSelect"></select>
+                    
+                    <label style="color:var(--text-muted); font-size:0.85rem; margin-top:1rem; margin-bottom:0.5rem; display:block;">Committed Amount (PKR):</label>
+                    <input type="number" id="editCommittedAmount">
+                    
+                    <label style="color:var(--text-muted); font-size:0.85rem; margin-top:1rem; margin-bottom:0.5rem; display:block;">Profit Percentage (%):</label>
+                    <input type="number" step="0.1" id="editProfitPercentage">
+                </div>
+                <div style="display: flex; gap: 1rem;">
+                    <button type="submit" class="cta-button" style="flex:1;">Save Changes</button>
+                    <button type="button" class="cta-button" style="flex:1; background:transparent; border:1px solid #ef4444; color:#ef4444;" onclick="document.getElementById('editUserModal').style.display='none'">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>

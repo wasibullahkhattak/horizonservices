@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clients Directory - Horizon Goods</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        
+        .portal-header {
+            margin-bottom: 3rem;
+        }
+        .card {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 3rem;
+            backdrop-filter: blur(10px);
+            margin-bottom: 2rem;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+            text-align: left;
+        }
+        .data-table th, .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+        .data-table th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            color: var(--primary);
+            text-align: center;
+        }
+        .data-table td {
+            text-align: center;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            margin: 0 0.25rem;
+            transition: transform 0.2s;
+        }
+        .action-btn:hover { transform: scale(1.2); }
+        .form-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            max-width: 500px;
+            margin: 0 auto 2rem auto;
+        }
+        .audit-info {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        input, select {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            text-align: center;
+        }
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        select option {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html" class="active">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div class="portal-header">
+            <h2 style="font-size: 2.5rem; margin-bottom: 0.5rem;">Clients CRM</h2>
+            <p style="color: var(--text-muted);">Manage your clients for quick quotation auto-filling.</p>
+        </div>
+        
+        <div class="card">
+            <h3 id="cFormTitle" style="margin-bottom: 2rem; font-size: 1.5rem;">Add New Client</h3>
+            <form id="addClientForm" style="margin-top: 1.5rem;">
+                <input type="hidden" id="cEditId" value="">
+                <div class="form-grid">
+                    <input type="text" id="cName" placeholder="Client Name" required>
+                    <input type="text" id="cAbbreviation" placeholder="Abbreviation (e.g. JHR)" required>
+                    <input type="text" id="cMobile" placeholder="Mobile Number" required>
+                    <input type="text" id="cAddress" placeholder="Address">
+                </div>
+                <button type="submit" id="cSubmitBtn" class="cta-button">Save Client</button>
+                <button type="button" id="cCancelEditBtn" class="cta-button" style="display: none; background: transparent; border: 1px solid var(--primary); margin-left: 1rem;">Cancel</button>
+            </form>
+        </div>
+
+        <div class="card" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+            <h3 style="margin-bottom: 1.5rem;">Clients Directory</h3>
+            <input type="text" id="searchClients" placeholder="Search by Client Name, Abbr, Mobile..." style="margin-bottom: 1.5rem; max-width: 500px; padding: 0.8rem; border-radius: 8px; border: 1px solid var(--primary); background: rgba(0,0,0,0.2); color: white;" onkeyup="filterTable('searchClients', 'clientsTableBody')">
+            <div style="width: 100%; overflow-x: auto;">
+                <table class="data-table" style="width: 100%; text-align: center;">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Client Name</th>
+                        <th>Abbr</th>
+                        <th>Mobile</th>
+                        <th>Address</th>
+                        <th>Audit Log</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="clientsTableBody">
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+
+        async function loadClients() {
+            try {
+                const res = await fetch('/api/clients', { headers: { 'Authorization': `Bearer ${token}` } });
+                const clients = await res.json();
+                const tbody = document.getElementById('clientsTableBody');
+                tbody.innerHTML = '';
+                
+                clients.forEach(c => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${c.id}</td>
+                        <td style="font-weight: 600;">${c.name}</td>
+                        <td><span style="background: rgba(255,255,255,0.1); padding: 0.2rem 0.5rem; border-radius: 4px;">${c.abbreviation || '-'}</span></td>
+                        <td>${c.mobile}</td>
+                        <td>${c.address}</td>
+                        <td class="audit-info">User: <strong>${c.created_by || '-'}</strong><br>${c.created_at || '-'}</td>
+                        <td>
+                            <button class="action-btn" onclick="editClient(${c.id}, '${(c.name || '').replace(/'/g, "\\'")}', '${c.abbreviation || ''}', '${c.mobile || ''}', '${(c.address || '').replace(/'/g, "\\'")}')" title="Edit Client">✏️</button>
+                            <button class="action-btn" onclick="deleteClient(${c.id})" title="Delete">🗑️</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error('Failed to load clients');
+            }
+        }
+
+        function editClient(id, name, abbreviation, mobile, address) {
+            document.getElementById('cEditId').value = id;
+            document.getElementById('cName').value = name;
+            document.getElementById('cAbbreviation').value = abbreviation;
+            document.getElementById('cMobile').value = mobile;
+            document.getElementById('cAddress').value = address;
+            
+            document.getElementById('cFormTitle').textContent = 'Edit Client';
+            document.getElementById('cSubmitBtn').textContent = 'Update Client';
+            document.getElementById('cCancelEditBtn').style.display = 'inline-block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.getElementById('cCancelEditBtn').addEventListener('click', () => {
+            document.getElementById('addClientForm').reset();
+            document.getElementById('cEditId').value = '';
+            document.getElementById('cFormTitle').textContent = 'Add New Client';
+            document.getElementById('cSubmitBtn').textContent = 'Save Client';
+            document.getElementById('cCancelEditBtn').style.display = 'none';
+        });
+
+        document.getElementById('addClientForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('cEditId').value;
+            const payload = {
+                name: document.getElementById('cName').value,
+                abbreviation: document.getElementById('cAbbreviation').value.toUpperCase(),
+                mobile: document.getElementById('cMobile').value,
+                address: document.getElementById('cAddress').value
+            };
+            
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `/api/clients/${id}` : '/api/clients';
+
+            await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            });
+            
+            document.getElementById('cCancelEditBtn').click();
+            loadClients();
+        });
+
+        async function deleteClient(id) {
+            if (confirm('Are you sure you want to delete this client?')) {
+                await fetch(`/api/clients/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` }});
+                loadClients();
+            }
+        }
+
+        // Init
+        loadClients();
+    </script>
+    <script src="script.js"></script>
+
+    <script>
+    // Hide Admin Portal link for non-admin roles
+    (function() {
+        var role = localStorage.getItem('role');
+        if (role !== 'Admin' && role !== 'Managing Director') {
+            document.addEventListener('DOMContentLoaded', function() {
+                var links = document.querySelectorAll('.nav-links a');
+                links.forEach(function(a) {
+                    if (a.href.indexOf('admin-portal') !== -1 || a.href.indexOf('partners-dashboard') !== -1) {
+                        a.style.display = 'none';
+                    }
+                });
+            });
+        }
+    })();
+    </script>
+</body>
+</html>

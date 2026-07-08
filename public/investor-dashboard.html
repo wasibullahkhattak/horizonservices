@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investor Dashboard - Horizon Goods & Services LLP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .inv-header { text-align: center; margin-bottom: 2.5rem; }
+        .inv-header h1 { font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 700; margin-bottom: 0.3rem; }
+        .inv-header p { color: var(--text-muted); font-size: 0.95rem; }
+        .inv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem; }
+        .inv-stat-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 1.5rem; text-align: center; backdrop-filter: blur(10px); }
+        .inv-stat-card .stat-label { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.5rem; }
+        .inv-stat-card .stat-value { font-size: 1.8rem; font-weight: 700; font-family: 'Outfit', sans-serif; }
+        .inv-stat-card .stat-value.green { color: #10b981; }
+        .inv-stat-card .stat-value.blue { color: #3b82f6; }
+        .inv-stat-card .stat-value.amber { color: #f59e0b; }
+        .inv-stat-card .stat-value.red { color: #ef4444; }
+
+        .project-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; backdrop-filter: blur(10px); transition: border-color 0.3s; }
+        .project-card:hover { border-color: rgba(245, 158, 11, 0.3); }
+        .project-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
+        .project-header h3 { font-size: 1.1rem; color: #fff; }
+        .project-ref { font-family: monospace; color: #f59e0b; font-size: 0.85rem; background: rgba(245, 158, 11, 0.1); padding: 0.3rem 0.8rem; border-radius: 8px; }
+        .project-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+        .meta-item { font-size: 0.85rem; }
+        .meta-item .meta-label { color: var(--text-muted); margin-bottom: 0.2rem; }
+        .meta-item .meta-value { font-weight: 600; color: #fff; }
+        
+        .view-expenses-btn, .action-btn-sm { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; padding: 0.5rem 1.2rem; border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
+        .view-expenses-btn:hover, .action-btn-sm:hover { background: rgba(245, 158, 11, 0.2); transform: translateY(-1px); }
+        
+        .expense-list { margin-top: 1rem; border-top: 1px solid var(--card-border); padding-top: 1rem; display: none; }
+        .expense-list.active { display: block; }
+        .expense-list table { width: 100%; border-collapse: collapse; }
+        .expense-list th { text-align: left; padding: 0.6rem 0.8rem; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--card-border); }
+        .expense-list td { padding: 0.6rem 0.8rem; font-size: 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.03); }
+        .no-projects { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+        .no-projects .icon { font-size: 3rem; margin-bottom: 1rem; }
+        .no-projects h3 { font-size: 1.2rem; color: #fff; margin-bottom: 0.5rem; }
+        
+        .inv-welcome { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        .inv-welcome .welcome-text { font-size: 0.9rem; color: var(--text-muted); }
+        .inv-welcome .welcome-text strong { color: #f59e0b; }
+        .logout-btn { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #ef4444; padding: 0.5rem 1.2rem; border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
+        .logout-btn:hover { background: rgba(239, 68, 68, 0.2); }
+        
+        /* Progress Bar & Milestone Styles */
+        .progress-container { width: 100%; background-color: rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden; margin: 1.5rem 0; height: 8px; }
+        .progress-bar { height: 100%; border-radius: 8px; transition: width 0.5s ease; }
+        .progress-labels { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-top: -1rem; margin-bottom: 0.5rem; }
+        
+        .milestone-container { display: flex; justify-content: space-between; position: relative; margin-top: 1.5rem; margin-bottom: 2rem; padding: 0 10px; }
+        .milestone-line { position: absolute; top: 15px; left: 20px; right: 20px; height: 4px; background: rgba(255,255,255,0.1); z-index: 0; }
+        .milestone-progress { position: absolute; top: 15px; left: 20px; height: 4px; background: #3b82f6; z-index: 1; transition: width 0.5s ease; }
+        .milestone-point { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; flex: 1; }
+        .milestone-icon { width: 34px; height: 34px; border-radius: 50%; background: #1f2937; border: 2px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; margin-bottom: 0.5rem; transition: all 0.3s; }
+        .milestone-label { font-size: 0.65rem; color: var(--text-muted); text-align: center; line-height: 1.2; max-width: 60px; }
+
+        .cta-button { background: linear-gradient(135deg, var(--primary), #1d4ed8); color: white; padding: 0.8rem 1.5rem; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: transform 0.2s; }
+        .cta-button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4); }
+        .cta-button.success { background: linear-gradient(135deg, #10b981, #059669); }
+        .cta-button.danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        
+        /* Modal Styles */
+        .modal-overlay { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
+        .modal-content { background-color: white; color: black; border: 1px solid #ccc; padding: 2rem; border-radius: 12px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; }
+        .modal-content h3 { color: black !important; font-weight: bold; }
+    </style>
+    <script>
+        if (!localStorage.getItem('token') || localStorage.getItem('role') !== 'Investor') {
+            window.location.href = '/login.html';
+        }
+    </script>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div style="max-width: 1000px; margin: 0 auto; padding: 2rem;">
+        <div class="inv-welcome">
+            <div class="welcome-text">
+                📊 Logged in as <strong id="usernameDisplay">Investor</strong> &nbsp;|&nbsp; Role: <strong>Investor</strong>
+            </div>
+            <button class="logout-btn" id="logoutBtn">🚪 Logout</button>
+        </div>
+
+        
+                <div class="inv-header">
+            <h1>📊 Investor Dashboard</h1>
+            <p>View your assigned projects and track your investments.</p>
+        </div>
+
+        <div class="inv-stats" id="statsGrid">
+            <div class="inv-stat-card">
+                <div class="stat-label">Your Profit Share</div>
+                <div class="stat-value blue" id="statProfitShare">0%</div>
+            </div>
+            <div class="inv-stat-card">
+                <div class="stat-label">Total Commitment</div>
+                <div class="stat-value green" id="statCommitment">PKR 0</div>
+            </div>
+            <div class="inv-stat-card">
+                <div class="stat-label">Currently Invested</div>
+                <div class="stat-value amber" id="statInvested">PKR 0</div>
+            </div>
+            <div class="inv-stat-card">
+                <div class="stat-label">Remaining Commitment</div>
+                <div class="stat-value red" id="statRemaining">PKR 0</div>
+            </div>
+        </div>
+
+
+
+        <!-- Pending Assignments Section -->
+        <h2 style="font-size: 1.3rem; margin-bottom: 1.5rem; color: #f59e0b; display: none;" id="pendingAssignmentsTitle">Pending Assignments</h2>
+        <div id="pendingAssignmentsList" style="margin-bottom: 3rem; display: none;"></div>
+
+        <h2 style="font-size: 1.5rem; margin-bottom: 1.5rem; color: #3b82f6;">Assigned Projects List</h2>
+        <div id="projectsList">
+            <div class="no-projects">
+                <div class="icon">⏳</div>
+                <h3>Loading your projects...</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Q&A Modal -->
+    <div id="qnaModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 600px;">
+            <h3 style="margin-bottom: 1.5rem;">💬 Project Q&A (Sticky Notes)</h3>
+            <p style="background: #f3f4f6; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.9rem;" id="qnaModalInfo"></p>
+            
+            <div id="qnaMessages" style="background: rgba(0,0,0,0.05); padding: 1rem; border-radius: 8px; height: 300px; overflow-y: auto; margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 1rem;"></div>
+
+            <form id="qnaForm" style="display: flex; gap: 1rem;">
+                <input type="hidden" id="qnaQuoteId">
+                <input type="text" id="qnaInput" placeholder="Ask a question or comment..." style="flex: 1; margin: 0; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;" required>
+                <button type="submit" class="cta-button" style="padding: 0.5rem 1rem;">Send</button>
+            </form>
+            <div style="text-align: right; margin-top: 1rem;">
+                <button type="button" onclick="document.getElementById('qnaModal').style.display='none'" style="padding: 0.5rem 1rem; background: #ddd; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const username = localStorage.getItem('username') || 'Investor';
+        document.getElementById('usernameDisplay').textContent = username;
+
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+        function fmt(n) { return 'PKR ' + (n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+        let globalProjects = [];
+
+        async function loadProjects() {
+            try {
+                const res = await fetch('/api/investor/projects?t=' + Date.now(), { 
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    cache: 'no-store'
+                });
+
+                if (res.status === 401) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/login.html';
+                    return;
+                }
+
+                const data = await res.json();
+                const profile = data.profile;
+                globalProjects = data.projects;
+
+                // Update Profile Stats
+                document.getElementById('statProfitShare').textContent = profile.profit_percentage + '%';
+                document.getElementById('statCommitment').textContent = fmt(profile.committed_amount);
+                
+                // Calculate Total Invested (only for Accepted projects)
+                let totalInvested = 0;
+                const acceptedProjects = globalProjects.filter(p => p.investor_status === 'Accepted');
+                const pendingProjects = globalProjects.filter(p => p.investor_status === 'Pending');
+
+                acceptedProjects.forEach(p => {
+                    // Investment could be considered as expenses so far or the total project value? Let's use grandTotal for now as the 'invested amount'
+                    totalInvested += (p.grandTotal || 0);
+                });
+
+                document.getElementById('statInvested').textContent = fmt(totalInvested);
+                document.getElementById('statRemaining').textContent = fmt(Math.max(0, profile.committed_amount - totalInvested));
+
+                
+                
+
+                // Render Pending Assignments
+                const pendingContainer = document.getElementById('pendingAssignmentsList');
+                if (pendingProjects.length > 0) {
+                    document.getElementById('pendingAssignmentsTitle').style.display = 'block';
+                    pendingContainer.style.display = 'block';
+                    pendingContainer.innerHTML = '';
+                    pendingProjects.forEach(p => {
+                        pendingContainer.innerHTML += `
+                            <div class="project-card" style="border-color: #f59e0b;">
+                                <div class="project-header">
+                                    <h3>${p.subject || 'Untitled Project'}</h3>
+                                    <span class="project-ref">${p.refNumber || '-'}</span>
+                                </div>
+                                <div style="margin-bottom: 1rem;">
+                                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem;">The administration has assigned you to this project.</p>
+                                    <div style="background: rgba(245, 158, 11, 0.1); padding: 1rem; border-radius: 8px; border-left: 4px solid #f59e0b;">
+                                        <strong>Admin Notes:</strong><br>
+                                        ${p.admin_notes || '<i>No notes provided.</i>'}
+                                    </div>
+                                    <div style="margin-top: 1rem; font-size: 0.9rem;">
+                                        <strong>Expected Profit Amount:</strong> <span style="color: #10b981;">${fmt(p.expected_profit_margin)}</span> &nbsp;|&nbsp;
+                                        <strong>Your Share of Profit:</strong> <span style="color: #3b82f6;">${p.investor_profit_share || 0}%</span> &nbsp;|&nbsp;
+                                        <strong>Project Value:</strong> <span style="color: #f59e0b;">${fmt(p.grandTotal)}</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 1rem;">
+                                    <button class="cta-button success" onclick="updateStatus(${p.id}, 'Accepted')">✔️ Accept Project</button>
+                                    <button class="cta-button danger" onclick="updateStatus(${p.id}, 'Rejected')">❌ Reject Project</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    document.getElementById('pendingAssignmentsTitle').style.display = 'none';
+                    pendingContainer.style.display = 'none';
+                }
+
+                // Render Active Projects
+                const container = document.getElementById('projectsList');
+                if (acceptedProjects.length === 0) {
+                    container.innerHTML = `
+                        <div class="no-projects">
+                            <div class="icon">📭</div>
+                            <h3>No Active Projects</h3>
+                            <p>You have no actively accepted projects at the moment.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = '';
+
+                acceptedProjects.forEach((p, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'project-card';
+
+                    let expenseRows = '';
+                    if (p.expenses && p.expenses.length > 0) {
+                        p.expenses.forEach(e => {
+                            expenseRows += `
+                                <tr>
+                                    <td style="font-family: monospace; color: #888;">${e.date || '-'}</td>
+                                    <td><span style="border: 1px solid #3b82f6; color: #3b82f6; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">${e.category || '-'}</span></td>
+                                    <td>${e.description || '-'}</td>
+                                    <td style="font-weight: 600; color: #ef4444;">${fmt(e.amount)}</td>
+                                </tr>
+                            `;
+                        });
+                    } else {
+                        expenseRows = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1rem;">No expenses recorded yet.</td></tr>';
+                    }
+
+                    let expensePct = 0;
+                    if (p.grandTotal > 0) {
+                        expensePct = (p.totalExpenses / p.grandTotal) * 100;
+                    }
+                    
+                    // Cap expense progress at Work Execution (42%) unless overridden by explicit milestones
+                    let pct = Math.min(42, Math.max(0, expensePct));
+                    
+                    if (p.work_completed) {
+                        pct = 57; // Work completion
+                    }
+                    if (p.invoiced) {
+                        pct = 71; // Bills & invoices submission
+                    }
+
+                    let pctSpent = pct.toFixed(1);
+                    let pctRem = (100 - pct).toFixed(1);
+                    
+                    let barColor = '#3b82f6';
+                    if (pct >= 57) barColor = '#f59e0b';
+                    if (pct >= 71) barColor = '#10b981';
+
+                    const safeRef = (p.refNumber || '').replace(/'/g, "\'");
+                    const safeSub = (p.subject || '').replace(/'/g, "\'");
+
+                    card.innerHTML = `
+                        <div class="project-header">
+                            <h3>${p.subject || 'Untitled Project'}</h3>
+                            <div style="display: flex; gap: 1rem; align-items: center;">
+                                <span class="project-ref">${p.refNumber || '-'}</span>
+                                <button class="action-btn-sm" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6; border-color: rgba(59, 130, 246, 0.3);" onclick="openQnaModal(${p.id}, '${safeRef}', '${safeSub}')">💬 Sticky Notes</button>
+                            </div>
+                        </div>
+                        <div class="project-meta">
+                            <div class="meta-item">
+                                <div class="meta-label">Client</div>
+                                <div class="meta-value">${p.clientName || '-'}</div>
+                            </div>
+                            <div class="meta-item">
+                                <div class="meta-label">Project Value</div>
+                                <div class="meta-value" style="color: #10b981;">${fmt(p.grandTotal)}</div>
+                            </div>
+                            <div class="meta-item">
+                                <div class="meta-label">Total Expenses</div>
+                                <div class="meta-value" style="color: #ef4444;">${fmt(p.totalExpenses)}</div>
+                            </div>
+                            <div class="meta-item">
+                                <div class="meta-label">Your Profit Share</div>
+                                <div class="meta-value" style="color: #3b82f6;">${p.investor_profit_share || profile.profit_percentage || 0}%</div>
+                            </div>
+                            <div class="meta-item">
+                                <div class="meta-label">Net Remaining</div>
+                                <div class="meta-value" style="color: #f59e0b;">${fmt((p.grandTotal || 0) - (p.totalExpenses || 0))}</div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 2rem;">
+                            <div class="progress-labels" style="margin-bottom: 0.5rem;">
+                                <span><strong>${pctSpent}%</strong> Completed (Spent)</span>
+                                <span><strong>${pctRem}%</strong> Pending (Remaining)</span>
+                            </div>
+                            
+                            <div class="milestone-container">
+                                <div class="milestone-line"></div>
+                                <div class="milestone-progress" style="width: calc(${pct}% - 40px); background-color: ${barColor};"></div>
+                                ${(() => {
+                                    const milestones = [
+                                        { label: "Quotation approval", emoji: "📝", threshold: 0 },
+                                        { label: "Earnest money", emoji: "💰", threshold: 14 },
+                                        { label: "Work order receiving", emoji: "📨", threshold: 28 },
+                                        { label: "Work execution", emoji: "🔨", threshold: 42 },
+                                        { label: "Work completion", emoji: "✅", threshold: 57 },
+                                        { label: "Bills & invoices submittion", emoji: "🧾", threshold: 71 },
+                                        { label: "Payment received", emoji: "💵", threshold: 85 },
+                                        { label: "Project complete", emoji: "🎉", threshold: 100 }
+                                    ];
+                                    let html = '';
+                                    milestones.forEach(m => {
+                                        const isActive = pct >= m.threshold;
+                                        const iconBg = isActive ? barColor : '#1f2937';
+                                        const iconBorder = isActive ? barColor : 'rgba(255,255,255,0.2)';
+                                        const labelColor = isActive ? '#fff' : 'var(--text-muted)';
+                                        const labelWeight = isActive ? 'bold' : 'normal';
+
+                                        html += `
+                                            <div class="milestone-point">
+                                                <div class="milestone-icon" style="background: ${iconBg}; border-color: ${iconBorder};">
+                                                    ${m.emoji}
+                                                </div>
+                                                <div class="milestone-label" style="color: ${labelColor}; font-weight: ${labelWeight};">
+                                                    ${m.label}
+                                                </div>
+                                            </div>
+                                        `;
+                                    });
+                                    return html;
+                                })()}
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <button class="view-expenses-btn" style="background: rgba(255,255,255,0.05); color: #fff; border-color: rgba(255,255,255,0.2);" onclick="toggleExpenses(${idx})">📋 View Expense Breakdown</button>
+                        </div>
+                        <div class="expense-list" id="expList${idx}">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Category</th>
+                                        <th>Description</th>
+                                        <th>Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${expenseRows}</tbody>
+                            </table>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('projectsList').innerHTML = `
+                    <div class="no-projects">
+                        <div class="icon">⚠️</div>
+                        <h3>Connection Error</h3>
+                        <p>Unable to load projects. Please try refreshing the page.</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function updateStatus(id, status) {
+            try {
+                const res = await fetch(`/api/quotations/${id}/investor-status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ status })
+                });
+                if (res.ok) {
+                    loadProjects();
+                } else {
+                    alert('Failed to update status');
+                }
+            } catch (err) {
+                alert('Connection error');
+            }
+        }
+
+        function toggleExpenses(idx) {
+            const el = document.getElementById('expList' + idx);
+            if (el.classList.contains('active')) {
+                el.classList.remove('active');
+            } else {
+                el.classList.add('active');
+            }
+        }
+
+        // Q&A Logic
+        function openQnaModal(id, ref, subject) {
+            document.getElementById('qnaQuoteId').value = id;
+            document.getElementById('qnaModalInfo').innerHTML = `<b>Project:</b> ${ref} - ${subject}`;
+            
+            const q = globalProjects.find(x => x.id === id);
+            const messages = (q && q.qna_messages) ? q.qna_messages : [];
+            const container = document.getElementById('qnaMessages');
+            container.innerHTML = '';
+            
+            if (messages.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: var(--text-muted); margin-top: 2rem;">No messages yet.</div>';
+            } else {
+                messages.forEach(msg => {
+                    const isMe = msg.sender_role === 'Investor';
+                    const div = document.createElement('div');
+                    div.style.cssText = `max-width: 80%; padding: 0.8rem 1rem; border-radius: 12px; ${isMe ? 'align-self: flex-end; background: #10b981; color: white;' : 'align-self: flex-start; background: white; color: black; border: 1px solid #ddd;'}`;
+                    div.innerHTML = `
+                        <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.2rem;">${msg.sender_name} (${msg.sender_role})</div>
+                        <div style="font-size: 0.95rem;">${msg.message}</div>
+                        <div style="font-size: 0.7rem; opacity: 0.7; margin-top: 0.4rem; text-align: right;">${new Date(msg.timestamp).toLocaleString()}</div>
+                    `;
+                    container.appendChild(div);
+                });
+                container.scrollTop = container.scrollHeight;
+            }
+            
+            document.getElementById('qnaModal').style.display = 'flex';
+        }
+
+        document.getElementById('qnaForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('qnaQuoteId').value;
+            const message = document.getElementById('qnaInput').value;
+            
+            try {
+                const res = await fetch(`/api/quotations/${id}/qna`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ message })
+                });
+                if (res.ok) {
+                    document.getElementById('qnaInput').value = '';
+                    await loadProjects();
+                    // Reopen with new messages
+                    const refMatch = document.getElementById('qnaModalInfo').innerText.match(/Project: (.*?) -/);
+                    const subMatch = document.getElementById('qnaModalInfo').innerText.match(/- (.*)/);
+                    if(refMatch && subMatch) openQnaModal(parseInt(id), refMatch[1], subMatch[1]);
+                }
+            } catch (err) {
+                alert('Connection error');
+            }
+        });
+
+        loadProjects();
+    </script>
+</body>
+</html>

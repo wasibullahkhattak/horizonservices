@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quotations Generator - Horizon Goods</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        
+        .form-container {
+            padding: 4rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 0 auto 2rem auto;
+            width: 100%;
+            max-width: 1000px;
+        }
+        .form-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            max-width: 600px;
+            margin: 0 auto 2rem auto;
+        }
+        input, select {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            text-align: center;
+            text-align: center;
+        }
+        select option {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+        }
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        .items-table {
+            width: 100%;
+            max-width: 900px;
+            margin: 1rem auto 0 auto;
+            border-collapse: collapse;
+        }
+        .items-table th, .items-table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--card-border);
+            text-align: center;
+        }
+        .items-table th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            color: var(--primary);
+            text-align: center;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #ef4444;
+            transition: transform 0.2s;
+        }
+        .action-btn:hover { transform: scale(1.2); }
+        .tax-block {
+            display: flex;
+            gap: 1.5rem;
+            padding: 1rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            margin: 1.5rem auto 0 auto;
+            align-items: center;
+            justify-content: center;
+            max-width: 900px;
+        }
+        .tax-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+        .tax-checkbox input {
+            width: auto;
+        }
+        .totals-block {
+            text-align: center;
+            margin: 2rem auto 0 auto;
+            font-size: 1.2rem;
+            max-width: 900px;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 2rem;
+            border-radius: 15px;
+            border: 1px solid var(--card-border);
+        }
+        .totals-block div {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html" class="active">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div style="text-align: center; margin-bottom: 3rem;">
+            <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Quotation Generator</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Create detailed quotations with dynamic tax merging and strict letterhead formatting.</p>
+        </div>
+        
+        <form id="quoteForm" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+            <!-- Metadata -->
+            <div class="card" style="display: flex; flex-direction: column; align-items: center;">
+                <h3 style="margin-bottom: 1.5rem; text-align: center;">Client & Tender Metadata</h3>
+                <div class="form-grid" style="width: 100%;">
+                    <select id="clientDropdown" onchange="autoFillClient()" required>
+                        <option value="">-- Select Client --</option>
+                    </select>
+                    <input type="text" id="address" placeholder="Address">
+                    <input type="text" id="contactNumber" placeholder="Contact Number">
+                    <input type="text" id="subject" placeholder="Quotation Subject" required>
+                    <input type="text" id="tenderNumber" placeholder="Invitation of Tender Number">
+                    <input type="text" id="refNumber" placeholder="Reference Number (Auto-Generated)" readonly style="background: rgba(0,0,0,0.3); color: var(--primary); font-weight: bold;">
+                    <div>
+                        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; text-align: center;">Quotation Date</label>
+                        <input type="date" id="quotationDate" required>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; text-align: center;">Quotation Expiry</label>
+                        <input type="date" id="expiryDate">
+                    </div>
+                    <div>
+                        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; text-align: center;">Tender Opening Date</label>
+                        <input type="date" id="tenderOpeningDate">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Items -->
+            <div class="card" style="display: flex; flex-direction: column; align-items: center;">
+                <div style="margin-bottom: 1.5rem; width: 100%; text-align: center;">
+                    <h3>Line Items</h3>
+                </div>
+                <button type="button" class="cta-button" style="padding: 0.5rem 1rem; font-size: 0.9rem; margin-bottom: 1.5rem;" onclick="addRow()">+ Add Item</button>
+                
+                <table class="items-table">
+                    <thead>
+                        <tr>
+                            <th>Detail</th>
+                            <th style="width: 120px;">Unit</th>
+                            <th style="width: 100px;">Qty</th>
+                            <th style="width: 150px;">Base Price</th>
+                            <th style="width: 150px; text-align: right;">Total</th>
+                            <th style="width: 50px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody">
+                        <!-- Rows -->
+                    </tbody>
+                </table>
+                
+                <div class="tax-block">
+                    <strong>Taxes:</strong>
+                    <label class="tax-checkbox"><input type="checkbox" id="tax_it5" value="0.055" onchange="calculate()"> IT (5.5%)</label>
+                    <label class="tax-checkbox"><input type="checkbox" id="tax_it15" value="0.15" onchange="calculate()"> IT (15%)</label>
+                    <label class="tax-checkbox"><input type="checkbox" id="tax_srb" value="0.15" onchange="calculate()"> SRB (15%)</label>
+                    <label class="tax-checkbox"><input type="checkbox" id="tax_cna" value="0.02" onchange="calculate()"> CNA Tax (2%)</label>
+                    <label class="tax-checkbox" style="color: #10b981;"><input type="checkbox" id="tax_gst" value="0.18" onchange="calculate()"> GST (18%)</label>
+                </div>
+                
+                <div class="totals-block">
+                    <div style="font-weight: bold;">Sub Total: <strong>PKR <span id="lblSubTotal">0.00</span></strong></div>
+                    <div id="divGst" style="display: none; color: #10b981;">GST (18%): <strong>PKR <span id="lblGst">0.00</span></strong></div>
+                    <div style="font-size: 1.5rem; color: var(--primary); margin-top: 1rem;">Grand Total: <strong>PKR <span id="lblGrandTotal">0.00</span></strong></div>
+                </div>
+                
+                <div style="margin-top: 2rem; text-align: center;">
+                    <button type="submit" class="cta-button" id="saveBtn">Generate & Save Quotation</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Admin Alerts Container -->
+        <div id="adminAlertsContainer"></div>
+
+        <!-- Directory -->
+        <div class="card" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+            <h3 style="margin-bottom: 1.5rem;">Saved Quotations Directory</h3>
+            <input type="text" id="searchQuotations" placeholder="Search by Client, Ref No, Subject, Date..." style="margin-bottom: 1.5rem; max-width: 500px; padding: 0.8rem; border-radius: 8px; border: 1px solid var(--primary); background: rgba(0,0,0,0.2); color: white;" onkeyup="filterTable('searchQuotations', 'quotesBody')">
+            <div style="width: 100%; overflow-x: auto;">
+                <table class="data-table" style="width: 100%; text-align: center;">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Ref No.</th>
+                        <th>Client</th>
+                        <th>Subject</th>
+                        <th>Total Amount</th>
+                        <th>Assigned Investor</th>
+                        <th>Status</th>
+                        <th>Date Saved</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="quotesBody">
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+
+        // Set today's date default
+        document.getElementById('quotationDate').valueAsDate = new Date();
+
+        document.getElementById('quotationDate').valueAsDate = new Date();
+
+        function filterTable(inputId, bodyId) {
+            const filter = document.getElementById(inputId).value.toLowerCase();
+            const trs = document.getElementById(bodyId).querySelectorAll('tr');
+            trs.forEach(tr => {
+                const text = tr.innerText.toLowerCase();
+                tr.style.display = text.includes(filter) ? '' : 'none';
+            });
+        }
+
+        let rowCount = 0;
+        let globalClients = [];
+        let editingQuoteId = null;
+
+        async function loadClientDropdown() {
+            try {
+                const res = await fetch('/api/clients', { headers: { 'Authorization': `Bearer ${token}` } });
+                globalClients = await res.json();
+                const dropdown = document.getElementById('clientDropdown');
+                
+                // Keep the default option, clear the rest
+                dropdown.innerHTML = '<option value="">-- Select Client --</option>';
+                
+                globalClients.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.textContent = c.name;
+                    dropdown.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Failed to fetch clients.");
+            }
+        }
+
+        async function autoFillClient() {
+            const dropdown = document.getElementById('clientDropdown');
+            const selectedId = dropdown.value;
+            
+            if (!selectedId) {
+                document.getElementById('address').value = '';
+                document.getElementById('contactNumber').value = '';
+                document.getElementById('refNumber').value = '';
+                return;
+            }
+            
+            const client = globalClients.find(c => c.id == selectedId);
+            if (client) {
+                document.getElementById('address').value = client.address;
+                document.getElementById('contactNumber').value = client.mobile;
+                
+                // Fetch Auto-generated Reference Number
+                try {
+                    const refRes = await fetch(`/api/generate_ref?client_id=${selectedId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                    const refData = await refRes.json();
+                    if(refData.refNumber) {
+                        document.getElementById('refNumber').value = refData.refNumber;
+                    }
+                } catch(err) {
+                    console.error("Failed to generate reference number");
+                }
+            }
+        }
+
+        function addRow() {
+            rowCount++;
+            const tr = document.createElement('tr');
+            tr.id = `row_${rowCount}`;
+            tr.innerHTML = `
+                <td><input type="text" class="i-detail" placeholder="Item description" required style="padding: 0.5rem;"></td>
+                <td>
+                    <select class="i-unit" style="padding: 0.5rem;">
+                        <option value="No">No</option>
+                        <option value="Kg">Kg</option>
+                        <option value="Sq ft">Sq ft</option>
+                        <option value="Rft">Rft</option>
+                        <option value="Cub ft">Cub ft</option>
+                        <option value="Job">Job</option>
+                    </select>
+                </td>
+                <td><input type="number" class="i-qty" value="1" min="1" required style="padding: 0.5rem;" oninput="calculate()"></td>
+                <td><input type="number" step="0.01" class="i-price" placeholder="0.00" required style="padding: 0.5rem;" oninput="this.dataset.base = this.value; calculate()" onblur="calculate()"></td>
+                <td style="text-align: right; vertical-align: middle;">PKR <span class="i-total">0.00</span></td>
+                <td style="text-align: center;"><button type="button" class="action-btn" onclick="document.getElementById('row_${rowCount}').remove(); calculate();">✖</button></td>
+            `;
+            document.getElementById('itemsBody').appendChild(tr);
+        }
+
+        function calculate() {
+            let subTotal = 0;
+            
+            // Calculate tax multiplier to MERGE into unit price
+            let mergeTaxRate = 0;
+            if(document.getElementById('tax_it5').checked) mergeTaxRate += 0.055;
+            if(document.getElementById('tax_it15').checked) mergeTaxRate += 0.15;
+            if(document.getElementById('tax_srb').checked) mergeTaxRate += 0.15;
+            if(document.getElementById('tax_cna').checked) mergeTaxRate += 0.02;
+            
+            const rows = document.getElementById('itemsBody').querySelectorAll('tr');
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.i-qty').value) || 0;
+                const priceInput = row.querySelector('.i-price');
+                
+                let basePrice = parseFloat(priceInput.dataset.base);
+                if (isNaN(basePrice)) {
+                    basePrice = parseFloat(priceInput.value) || 0;
+                    priceInput.dataset.base = basePrice;
+                }
+                
+                // Inflate unit price by merged taxes to hide it from client
+                const inflatedUnitPrice = basePrice * (1 + mergeTaxRate);
+                const rowTotal = qty * inflatedUnitPrice;
+                
+                if (document.activeElement !== priceInput) {
+                    if (mergeTaxRate > 0) {
+                        priceInput.value = inflatedUnitPrice.toFixed(2);
+                    } else {
+                        if (basePrice > 0) priceInput.value = basePrice;
+                    }
+                }
+                
+                row.querySelector('.i-total').textContent = rowTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                subTotal += rowTotal;
+            });
+            
+            document.getElementById('lblSubTotal').textContent = subTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            
+            // GST (Separate)
+            let gstAmount = 0;
+            if(document.getElementById('tax_gst').checked) {
+                gstAmount = subTotal * 0.18;
+                document.getElementById('divGst').style.display = 'block';
+                document.getElementById('lblGst').textContent = gstAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            } else {
+                document.getElementById('divGst').style.display = 'none';
+            }
+            
+            const grandTotal = subTotal + gstAmount;
+            document.getElementById('lblGrandTotal').textContent = grandTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            
+            return { subTotal, gstAmount, grandTotal, mergeTaxRate };
+        }
+
+        // Save
+        document.getElementById('quoteForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const calc = calculate();
+            const btn = document.getElementById('saveBtn');
+            btn.textContent = "Saving...";
+            
+            const items = [];
+            const rows = document.getElementById('itemsBody').querySelectorAll('tr');
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.i-qty').value) || 0;
+                const basePrice = parseFloat(row.querySelector('.i-price').value) || 0;
+                const inflatedUnitPrice = basePrice * (1 + calc.mergeTaxRate);
+                
+                items.push({
+                    detail: row.querySelector('.i-detail').value,
+                    unit: row.querySelector('.i-unit').value,
+                    qty: qty,
+                    basePrice: basePrice, // Save raw base price
+                    displayUnitPrice: inflatedUnitPrice,
+                    total: qty * inflatedUnitPrice
+                });
+            });
+            
+            const clientDropdown = document.getElementById('clientDropdown');
+            const clientName = clientDropdown.options[clientDropdown.selectedIndex].text;
+            const clientId = clientDropdown.value;
+
+            const payload = {
+                clientName: clientName,
+                client_id: clientId,
+                address: document.getElementById('address').value,
+                contactNumber: document.getElementById('contactNumber').value,
+                subject: document.getElementById('subject').value,
+                tenderNumber: document.getElementById('tenderNumber').value,
+                refNumber: document.getElementById('refNumber').value,
+                quotationDate: document.getElementById('quotationDate').value,
+                expiryDate: document.getElementById('expiryDate').value,
+                tenderOpeningDate: document.getElementById('tenderOpeningDate').value,
+                items: items,
+                subTotal: calc.subTotal,
+                gstAmount: calc.gstAmount,
+                grandTotal: calc.grandTotal,
+                taxes: {
+                    it5: document.getElementById('tax_it5').checked,
+                    it15: document.getElementById('tax_it15').checked,
+                    srb: document.getElementById('tax_srb').checked,
+                    cna: document.getElementById('tax_cna').checked,
+                    gst: document.getElementById('tax_gst').checked
+                }
+            };
+            
+            if (editingQuoteId) {
+                await fetch(`/api/quotations/${editingQuoteId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                editingQuoteId = null;
+            } else {
+                await fetch('/api/quotations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+            }
+            
+            btn.textContent = "Generate & Save Quotation";
+            document.getElementById('itemsBody').innerHTML = ''; // clear rows
+            document.getElementById('quoteForm').reset();
+            document.getElementById('quotationDate').valueAsDate = new Date();
+            document.getElementById('tax_it5').checked = false;
+            document.getElementById('tax_it15').checked = false;
+            document.getElementById('tax_srb').checked = false;
+            document.getElementById('tax_cna').checked = false;
+            document.getElementById('tax_gst').checked = false;
+            calculate();
+            loadQuotes();
+        });
+
+        // Load Quotes Directory
+        let allQuotations = []; // To store globally for revise
+
+        async function loadQuotes() {
+            try {
+                const res = await fetch('/api/quotations', { headers: { 'Authorization': `Bearer ${token}` } });
+                const quotes = await res.json();
+                
+                if (!Array.isArray(quotes)) {
+                    console.error("API did not return an array:", quotes);
+                    if (quotes.message) alert("Error loading quotations: " + quotes.message);
+                    return;
+                }
+                
+                allQuotations = quotes;
+                const tbody = document.getElementById('quotesBody');
+            tbody.innerHTML = '';
+            
+            const alertsContainer = document.getElementById('adminAlertsContainer');
+            if (alertsContainer) alertsContainer.innerHTML = '';
+            
+            quotes.forEach(q => {
+                const tr = document.createElement('tr');
+                const refNo = (q.data && q.data.refNumber) ? q.data.refNumber : '-';
+                const status = (q.data && q.data.status) ? q.data.status : 'Pending';
+                
+                let statusColor = '#f59e0b'; // Pending
+                if (status === 'Approved') statusColor = '#10b981';
+                if (status === 'Rejected') statusColor = '#ef4444';
+
+                let investorName = '<span style="color: var(--text-muted); font-style: italic; font-size: 0.85rem;">Unassigned</span>';
+                if (q.data && q.data.assigned_investor_name) {
+                    let invStatusHtml = '';
+                    if (q.data.investor_status) {
+                        let invColor = q.data.investor_status === 'Accepted' ? '#10b981' : (q.data.investor_status === 'Rejected' ? '#ef4444' : '#f59e0b');
+                        invStatusHtml = `<br><span style="font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,0.3); border: 1px solid ${invColor}; color: ${invColor}; margin-top: 4px; display: inline-block;">${q.data.investor_status}</span>`;
+                    }
+                    investorName = `<span style="color: #3b82f6; font-weight: bold;">${q.data.assigned_investor_name}</span>${invStatusHtml}`;
+                }
+                
+                // Check for admin alerts
+                if (q.data && q.data.admin_notification_pending && alertsContainer) {
+                    let actionText = q.data.investor_status === 'Accepted' ? '<span style="color: #10b981;">ACCEPTED</span>' : '<span style="color: #ef4444;">REJECTED</span>';
+                    alertsContainer.innerHTML += `
+                        <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid #3b82f6; padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                            <div>
+                                <h4 style="color: #3b82f6; margin-bottom: 0.5rem; font-size: 1.1rem;">🔔 Investor Response</h4>
+                                <p style="margin: 0; color: #fff;">Investor <strong>${q.data.assigned_investor_name}</strong> has ${actionText} project <strong>${refNo} - ${q.subject}</strong>.</p>
+                            </div>
+                            <button class="cta-button" style="background: #3b82f6; border: none; font-size: 0.9rem; padding: 0.5rem 1rem;" onclick="acknowledgeAdminAlert(${q.id})">Acknowledge</button>
+                        </div>
+                    `;
+                }
+                
+                tr.innerHTML = `
+                    <td>${q.id}</td>
+                    <td><span style="background: rgba(255,255,255,0.1); padding: 0.2rem 0.5rem; border-radius: 4px; font-family: monospace;">${refNo}</span></td>
+                    <td style="font-weight: 600;">${q.client_name}</td>
+                    <td>${q.subject}</td>
+                    <td>PKR ${q.total_amount.toLocaleString()}</td>
+                    <td>${investorName}</td>
+                    <td><span style="color: ${statusColor}; font-weight: bold; border: 1px solid ${statusColor}; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.8rem;">${status}</span></td>
+                    <td style="font-size: 0.8rem; color: var(--text-muted);">${q.created_at}</td>
+                    <td style="text-align: right; min-width: 250px;">
+                        <select onchange="updateQuoteStatus(${q.id}, this.value)" style="background: rgba(0,0,0,0.3); color: white; border: 1px solid var(--card-border); border-radius: 4px; padding: 0.2rem; font-size: 0.8rem; margin-right: 0.5rem; outline: none; cursor: pointer;">
+                            <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="Approved" ${status === 'Approved' ? 'selected' : ''}>Approved</option>
+                            <option value="Rejected" ${status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+                        </select>
+                        ${status === 'Approved' ? `<button class="action-btn" style="color: #10b981; font-weight: bold;" onclick="openAssignModal(${q.id}, '${String(refNo).replace(/'/g, "\\'")}', '${String(q.subject || '').replace(/'/g, "\\'")}')" title="Assign to Investor">🤝 Assign</button>` : ''}
+                        ${status === 'Pending' ? `<button class="action-btn" style="color: #8b5cf6;" onclick="reviseQuote(${q.id})" title="Revise Quotation">🔄 Revise</button>` : ''}
+                        <button class="action-btn" style="color: #3b82f6;" onclick="editQuote(${q.id})" title="Edit Quotation">✏️ Edit</button>
+                        <button class="action-btn" style="color: var(--primary);" onclick="window.open('/api/quotations/${q.id}/pdf?token=${token}', '_blank')" title="Print PDF">📄 PDF</button>
+                        <button class="action-btn" onclick="deleteQuote(${q.id})" title="Delete">🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            } catch (err) {
+                console.error("Error rendering quotations:", err);
+                const tbody = document.getElementById('quotesBody');
+                if (tbody) tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: red;">Failed to load quotations. Check console.</td></tr>`;
+            }
+        }
+        
+        async function updateQuoteStatus(id, newStatus) {
+            if(confirm(`Mark quotation as ${newStatus}?`)) {
+                await fetch(`/api/quotations/${id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                loadQuotes();
+            }
+        }
+
+        function editQuote(id) {
+            const quote = allQuotations.find(q => q.id === id);
+            if (!quote || !quote.data) return;
+            const d = quote.data;
+            
+            editingQuoteId = id;
+            document.getElementById('saveBtn').textContent = "Update Quotation (Reverts to Pending)";
+            
+            // Populate basic fields
+            document.getElementById('clientDropdown').value = d.client_id || '';
+            document.getElementById('address').value = d.address || '';
+            document.getElementById('contactNumber').value = d.contactNumber || '';
+            document.getElementById('subject').value = d.subject || '';
+            document.getElementById('tenderNumber').value = d.tenderNumber || '';
+            
+            document.getElementById('refNumber').value = d.refNumber || '';
+            
+            // Dates
+            if(d.quotationDate) document.getElementById('quotationDate').value = d.quotationDate;
+            if(d.expiryDate) document.getElementById('expiryDate').value = d.expiryDate;
+            if(d.tenderOpeningDate) document.getElementById('tenderOpeningDate').value = d.tenderOpeningDate;
+
+            // Restore Tax Checkboxes FIRST so reverse calculations work for old data
+            if (d.taxes) {
+                document.getElementById('tax_it5').checked = !!d.taxes.it5;
+                document.getElementById('tax_it15').checked = !!d.taxes.it15;
+                document.getElementById('tax_srb').checked = !!d.taxes.srb;
+                document.getElementById('tax_gst').checked = !!d.taxes.gst;
+            } else {
+                // If editing an old quote without saved taxes, uncheck all by default
+                document.getElementById('tax_it5').checked = false;
+                document.getElementById('tax_it15').checked = false;
+                document.getElementById('tax_srb').checked = false;
+                document.getElementById('tax_gst').checked = false;
+            }
+
+            // Populate Items
+            document.getElementById('itemsBody').innerHTML = '';
+            if (d.items && d.items.length > 0) {
+                d.items.forEach(item => {
+                    addRow();
+                    const currentTbody = document.getElementById('itemsBody');
+                    const lastRow = currentTbody.lastElementChild;
+                    const inputs = lastRow.querySelectorAll('input, textarea');
+                    inputs[0].value = item.description || item.detail || '';
+                    inputs[1].value = item.qty;
+                    
+                    // If we saved basePrice, use it directly. Otherwise use reverse calc with the restored tax rate.
+                    if (item.basePrice !== undefined) {
+                        inputs[2].value = item.basePrice;
+                    } else {
+                        inputs[2].value = (item.unitRate || item.displayUnitPrice || 0) / (1 + (calculate().mergeTaxRate || 0)); // Approx reverse calc
+                    }
+                });
+            } else {
+                addRow();
+            }
+            calculate();
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function reviseQuote(id) {
+            const quote = allQuotations.find(q => q.id === id);
+            if (!quote || !quote.data) return;
+            const d = quote.data;
+            
+            editingQuoteId = id;
+            document.getElementById('saveBtn').textContent = "Save Revision (Keeps Pending)";
+            
+            // Populate basic fields
+            document.getElementById('clientDropdown').value = d.client_id || '';
+            document.getElementById('address').value = d.address || '';
+            document.getElementById('contactNumber').value = d.contactNumber || '';
+            document.getElementById('subject').value = d.subject || '';
+            document.getElementById('tenderNumber').value = d.tenderNumber || '';
+            
+            // Ref Number formatting logic for Revision: -0001R, -0002R
+            let oldRef = d.refNumber || '';
+            let newRef = oldRef;
+            if (oldRef.match(/-\d{4}R$/)) {
+                let num = parseInt(oldRef.slice(-5, -1));
+                newRef = oldRef.replace(/-\d{4}R$/, `-${(num + 1).toString().padStart(4, '0')}R`);
+            } else if (oldRef.match(/-\d{2}R$/)) {
+                // Support upgrading from old 2-digit format
+                let num = parseInt(oldRef.slice(-3, -1));
+                newRef = oldRef.replace(/-\d{2}R$/, `-${(num + 1).toString().padStart(4, '0')}R`);
+            } else {
+                newRef = oldRef + '-0001R';
+            }
+            document.getElementById('refNumber').value = newRef;
+            
+            // Dates
+            if(d.quotationDate) document.getElementById('quotationDate').value = d.quotationDate;
+            if(d.expiryDate) document.getElementById('expiryDate').value = d.expiryDate;
+            if(d.tenderOpeningDate) document.getElementById('tenderOpeningDate').value = d.tenderOpeningDate;
+
+            // Restore Tax Checkboxes
+            if (d.taxes) {
+                document.getElementById('tax_it5').checked = !!d.taxes.it5;
+                document.getElementById('tax_it15').checked = !!d.taxes.it15;
+                document.getElementById('tax_srb').checked = !!d.taxes.srb;
+                document.getElementById('tax_gst').checked = !!d.taxes.gst;
+                document.getElementById('tax_cna').checked = !!d.taxes.cna;
+            } else {
+                document.getElementById('tax_it5').checked = false;
+                document.getElementById('tax_it15').checked = false;
+                document.getElementById('tax_srb').checked = false;
+                document.getElementById('tax_gst').checked = false;
+                document.getElementById('tax_cna').checked = false;
+            }
+
+            // Populate Items
+            document.getElementById('itemsBody').innerHTML = '';
+            if (d.items && d.items.length > 0) {
+                d.items.forEach(item => {
+                    addRow();
+                    const currentTbody = document.getElementById('itemsBody');
+                    const lastRow = currentTbody.lastElementChild;
+                    const inputs = lastRow.querySelectorAll('input, textarea');
+                    inputs[0].value = item.description || item.detail || '';
+                    inputs[1].value = item.qty;
+                    
+                    if (item.basePrice !== undefined) {
+                        inputs[2].value = item.basePrice;
+                    } else {
+                        inputs[2].value = item.unitRate || 0;
+                    }
+                });
+                calculateTotals();
+            }
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function acknowledgeAdminAlert(id) {
+            try {
+                const res = await fetch(`/api/quotations/${id}/acknowledge-admin-notification`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    loadQuotes();
+                }
+            } catch (err) {
+                console.error("Failed to acknowledge alert");
+            }
+        }
+
+        async function deleteQuote(id) {
+            if(confirm("Delete quotation?")) {
+                await fetch(`/api/quotations/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` }});
+                loadQuotes();
+            }
+        }
+
+        // Init
+        addRow(); // add 1 empty row by default
+        loadQuotes();
+        loadClientDropdown();
+        loadInvestorsForAssign();
+
+        // ---- ASSIGN INVESTOR LOGIC ----
+        async function loadInvestorsForAssign() {
+            try {
+                const res = await fetch('/api/users', { headers: { 'Authorization': `Bearer ${token}` } });
+                const users = await res.json();
+                const invSel = document.getElementById('assignInvestor');
+                invSel.innerHTML = '<option value="">-- Select Investor --</option>';
+                users.filter(u => u.role === 'Investor').forEach(inv => {
+                    invSel.innerHTML += `<option value="${inv.id}">${inv.username}</option>`;
+                });
+            } catch (e) {
+                console.log('User is likely not admin, cannot load investors for assignment.');
+            }
+        }
+
+        function openAssignModal(id, refNo, subject) {
+            document.getElementById('assignQuoteId').value = id;
+            document.getElementById('assignModalInfo').innerHTML = `<b>Project:</b> ${refNo} - ${subject}`;
+            document.getElementById('assignMargin').value = '';
+            
+            document.getElementById('assignModal').style.display = 'flex';
+        }
+    </script>
+    <script src="script.js"></script>
+
+    <!-- Assign Modal -->
+    <div id="assignModal" class="modal" style="justify-content: center; padding-left: 280px; align-items: flex-start; overflow-y: auto; padding-top: 5vh; padding-bottom: 5vh;">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1.5rem;">🤝 Assign Project to Investor</h3>
+            <form id="assignForm">
+                <input type="hidden" id="assignQuoteId">
+                <p style="background: #0f172a; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.9rem; border: 1px solid #334155;" id="assignModalInfo"></p>
+                
+                <label>Select Investor</label>
+                <select id="assignInvestor" required>
+                    <option value="">-- Loading Investors --</option>
+                </select>
+
+                <label>Expected Profit Amount (PKR)</label>
+                <input type="number" id="assignMargin" step="1" placeholder="e.g. 500000" required>
+
+                <label>Administrator Notes / Details</label>
+                <textarea id="assignAdminNotes" rows="3" placeholder="Additional details or terms for the investor..." style="width: 100%; padding: 0.8rem; border-radius: 6px; border: 1px solid #aaa; margin-bottom: 1.5rem;"></textarea>
+
+
+                <div style="text-align: right; margin-top: 1.5rem;">
+                    <button type="button" class="action-btn" style="margin-right: 1rem; border: none; background: transparent; font-weight: bold; cursor: pointer;" onclick="document.getElementById('assignModal').style.display='none'">Cancel</button>
+                    <button type="submit" class="cta-button" style="padding: 0.6rem 1.5rem; background: linear-gradient(135deg, var(--primary), #1d4ed8); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Assign Investor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assign form handler - MUST be after the modal HTML -->
+    <script>
+        document.getElementById('assignForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const token = localStorage.getItem('token');
+            const id = document.getElementById('assignQuoteId').value;
+            const payload = {
+                investor_id: parseInt(document.getElementById('assignInvestor').value),
+                profit_margin: parseFloat(document.getElementById('assignMargin').value),
+                admin_notes: document.getElementById('assignAdminNotes').value
+            };
+
+            const res = await fetch(`/api/quotations/${id}/assign-investor`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                alert('Project assigned to investor successfully!');
+                document.getElementById('assignModal').style.display = 'none';
+                loadQuotes();
+            } else {
+                const err = await res.json();
+                alert(err.message || 'Failed to assign investor');
+            }
+        });
+    </script>
+
+    <script>
+    // Hide Admin Portal link for non-admin roles
+    (function() {
+        var role = localStorage.getItem('role');
+        if (role !== 'Admin' && role !== 'Managing Director') {
+            document.addEventListener('DOMContentLoaded', function() {
+                var links = document.querySelectorAll('.nav-links a');
+                links.forEach(function(a) {
+                    if (a.href.indexOf('admin-portal') !== -1 || a.href.indexOf('partners-dashboard') !== -1) {
+                        a.style.display = 'none';
+                    }
+                });
+            });
+        }
+    })();
+    </script>
+</body>
+</html>
+

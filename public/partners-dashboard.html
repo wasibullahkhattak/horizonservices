@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        (function() {
+            var token = localStorage.getItem('token');
+            var role = localStorage.getItem('role');
+            if (!token) { window.location.href = '/login.html'; return; }
+            if (role !== 'Admin' && role !== 'Managing Director') { 
+                window.location.href = '/index.html'; 
+                return; 
+            }
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Partners Dashboard - Horizon Goods</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .portal-header { text-align: center; margin-bottom: 2.5rem; }
+        .portal-header h2 { font-family: 'Outfit', sans-serif; font-size: 2.5rem; font-weight: 700; margin-bottom: 0.3rem; }
+        .portal-header p { color: var(--text-muted); font-size: 0.95rem; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .stat-card .stat-label { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.5rem; }
+        .stat-card .stat-value { font-size: 1.8rem; font-weight: 700; font-family: 'Outfit', sans-serif; }
+        .stat-card .stat-value.green { color: #10b981; }
+        .stat-card .stat-value.blue { color: #3b82f6; }
+        .stat-card .stat-value.amber { color: #f59e0b; }
+        .stat-card .stat-value.red { color: #ef4444; }
+
+        .project-card {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem;
+            backdrop-filter: blur(10px);
+        }
+        .project-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;
+        }
+        .project-header h3 { font-size: 1.2rem; color: #fff; }
+        .project-ref {
+            font-family: monospace; color: #3b82f6; font-size: 0.85rem;
+            background: rgba(59, 130, 246, 0.1); padding: 0.3rem 0.8rem; border-radius: 8px;
+        }
+
+        .meta-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;
+        }
+        .meta-box { background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); }
+        .meta-label { color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .meta-value { font-weight: 600; font-size: 1.1rem; }
+
+        .split-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;
+            margin-top: 1.5rem; border-top: 1px solid var(--card-border); padding-top: 1.5rem;
+        }
+        .split-box { padding: 1rem; border-radius: 8px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); }
+        .split-title { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; display: flex; justify-content: space-between; }
+        .split-amount { font-family: 'Outfit', sans-serif; font-size: 1.2rem; font-weight: 700; }
+
+        /* Modal Styles */
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: white; color: black; border: 1px solid #ccc;
+            padding: 2rem; border-radius: 12px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+        }
+        .modal-content h3, .modal-content label { color: black !important; font-weight: bold; }
+        .modal-content input {
+            background-color: white !important; color: black !important; border: 1px solid #aaa !important;
+            margin-bottom: 1.5rem; width: 100%; padding: 0.8rem; border-radius: 6px;
+        }
+        .cta-button {
+            background: linear-gradient(135deg, var(--primary), #1d4ed8); color: white; padding: 0.6rem 1.2rem;
+            border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="active" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div class="portal-header">
+            <h2>🤝 Partners Dashboard</h2>
+            <p>Administration overview of Projects, Investors, and Profit Division</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Approved Revenue</div>
+                <div class="stat-value blue" id="statRevenue">PKR 0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Project Expenses</div>
+                <div class="stat-value red" id="statExpenses">PKR 0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Overall Net Profit</div>
+                <div class="stat-value green" id="statProfit">PKR 0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Active Investors</div>
+                <div class="stat-value amber" id="statInvestors">0</div>
+            </div>
+        </div>
+
+        <h3 style="margin-bottom: 1.5rem; font-size: 1.3rem; margin-top: 3rem;">👥 Investor Management</h3>
+        <div style="width: 100%; overflow-x: auto; margin-bottom: 3rem;">
+            <table class="data-table" style="width: 100%; text-align: left;">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Total Committed Investment</th>
+                        <th>Company Profit Share (%)</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="investorsTableBody">
+                    <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Loading investors...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 style="margin-bottom: 1.5rem; font-size: 1.3rem;">Project Wise Division</h3>
+        
+        <div id="projectsList">
+            <div style="text-align: center; padding: 3rem; color: var(--text-muted);">⏳ Loading financial data...</div>
+        </div>
+    </div>
+
+    <!-- Set Investor Profile Modal -->
+    <div id="investorProfileModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1.5rem;">👤 Update Investor Profile</h3>
+            <form id="investorProfileForm">
+                <input type="hidden" id="ipModalUserId">
+                <p style="background: #f3f4f6; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.9rem;" id="ipModalInfo"></p>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                    <label style="margin: 0;">Committed Amount (PKR)</label>
+                    <input type="number" id="ipCommitment" min="0" step="0.01" value="0" style="margin: 0;">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                    <label style="margin: 0;">General Profit Share (%)</label>
+                    <input type="number" id="ipProfit" min="0" max="100" step="0.1" value="0" style="margin: 0;">
+                </div>
+
+                <div style="text-align: right; margin-top: 1.5rem;">
+                    <button type="button" class="action-btn" style="margin-right: 1rem; border: none; background: transparent; font-weight: bold; cursor: pointer;" onclick="document.getElementById('investorProfileModal').style.display='none'">Cancel</button>
+                    <button type="submit" class="cta-button">Save Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Q&A Modal -->
+    <div id="qnaModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <h3 style="margin-bottom: 1.5rem;">💬 Investor Q&A (Sticky Notes)</h3>
+            <p style="background: #f3f4f6; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.9rem;" id="qnaModalInfo"></p>
+            
+            <div id="qnaMessages" style="background: rgba(0,0,0,0.05); padding: 1rem; border-radius: 8px; height: 300px; overflow-y: auto; margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                <!-- Messages go here -->
+            </div>
+
+            <form id="qnaForm" style="display: flex; gap: 1rem;">
+                <input type="hidden" id="qnaQuoteId">
+                <input type="text" id="qnaInput" placeholder="Type a reply..." style="flex: 1; margin: 0;" required>
+                <button type="submit" class="cta-button">Send</button>
+            </form>
+            <div style="text-align: right; margin-top: 1rem;">
+                <button type="button" class="action-btn" style="border: none; background: transparent; font-weight: bold; cursor: pointer;" onclick="document.getElementById('qnaModal').style.display='none'">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Set Profit Split Modal -->
+    <div id="splitModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1.5rem;">⚙️ Set Profit Split Percentages</h3>
+            <form id="splitForm">
+                <input type="hidden" id="modalQuotationId">
+                <p style="background: #f3f4f6; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.9rem;" id="modalInfo"></p>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                    <label style="margin: 0;">Investor Share (%)</label>
+                    <input type="number" id="splitInv" min="0" max="100" step="1" value="0" style="margin: 0;">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                    <label style="margin: 0;">Faizan Madad (%)</label>
+                    <input type="number" id="splitFz" min="0" max="100" step="1" value="50" style="margin: 0;">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                    <label style="margin: 0;">M. Saood Khattak (%)</label>
+                    <input type="number" id="splitSd" min="0" max="100" step="1" value="50" style="margin: 0;">
+                </div>
+
+                <div id="splitError" style="color: #ef4444; font-size: 0.85rem; margin-bottom: 1rem; text-align: center; display: none;">Total must equal 100%</div>
+
+                <div style="text-align: right; margin-top: 1.5rem;">
+                    <button type="button" class="action-btn" style="margin-right: 1rem; border: none; background: transparent; font-weight: bold; cursor: pointer;" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="cta-button">Save Split</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                if(e) e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+function fmt(n) { return 'PKR ' + (n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+        function openModal(id, ref, subject, invPct, fzPct, sdPct, investorName) {
+            document.getElementById('modalQuotationId').value = id;
+            document.getElementById('modalInfo').innerHTML = `<b>${ref}</b> - ${subject}<br>Linked Investor: ${investorName || '<i>None</i>'}`;
+            document.getElementById('splitInv').value = invPct;
+            document.getElementById('splitFz').value = fzPct;
+            document.getElementById('splitSd').value = sdPct;
+            document.getElementById('splitError').style.display = 'none';
+            document.getElementById('splitModal').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('splitModal').style.display = 'none'; }
+
+        document.getElementById('splitForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const inv = parseInt(document.getElementById('splitInv').value) || 0;
+            const fz = parseInt(document.getElementById('splitFz').value) || 0;
+            const sd = parseInt(document.getElementById('splitSd').value) || 0;
+
+            if (inv + fz + sd !== 100) {
+                document.getElementById('splitError').style.display = 'block';
+                return;
+            }
+
+            const id = document.getElementById('modalQuotationId').value;
+            const payload = { shares: { investor_pct: inv, partner1_pct: fz, partner2_pct: sd } };
+
+            try {
+                const res = await fetch(`/api/quotations/${id}/profit-shares`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    closeModal();
+                    loadData();
+                } else {
+                    alert('Failed to save shares');
+                }
+            } catch (err) {
+                alert('Connection error');
+            }
+        });
+
+        // Investor Management Logic
+        async function loadInvestors() {
+            try {
+                const res = await fetch('/api/investors', { headers: { 'Authorization': `Bearer ${token}` } });
+                const investors = await res.json();
+                const tbody = document.getElementById('investorsTableBody');
+                if(!tbody) return;
+                tbody.innerHTML = '';
+                
+                if (!investors || investors.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No investors found.</td></tr>';
+                    return;
+                }
+                
+                investors.forEach(inv => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${inv.username}</strong></td>
+                        <td style="color: #10b981; font-weight: bold;">${fmt(inv.committed_amount)}</td>
+                        <td>${inv.profit_percentage}%</td>
+                        <td style="text-align: right;">
+                            <button class="action-btn" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6; border: 1px solid #3b82f6; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.8rem;" onclick="openInvestorModal(${inv.id}, '${inv.username}', ${inv.committed_amount}, ${inv.profit_percentage})">✏️ Edit Profile</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                const tbody = document.getElementById('investorsTableBody');
+                if(tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #ef4444;">Failed to load investors.</td></tr>';
+            }
+        }
+
+        function openInvestorModal(id, username, commitment, profit) {
+            document.getElementById('ipModalUserId').value = id;
+            document.getElementById('ipModalInfo').innerHTML = `Updating profile for <b>${username}</b>`;
+            document.getElementById('ipCommitment').value = commitment;
+            document.getElementById('ipProfit').value = profit;
+            document.getElementById('investorProfileModal').style.display = 'flex';
+        }
+
+        document.getElementById('investorProfileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('ipModalUserId').value;
+            const payload = {
+                committed_amount: parseFloat(document.getElementById('ipCommitment').value) || 0,
+                profit_percentage: parseFloat(document.getElementById('ipProfit').value) || 0
+            };
+
+            try {
+                const res = await fetch(`/api/users/${id}/investor-profile`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    document.getElementById('investorProfileModal').style.display = 'none';
+                    loadInvestors();
+                } else {
+                    alert('Failed to update investor profile');
+                }
+            } catch (err) {
+                alert('Connection error');
+            }
+        });
+
+        // Setup input validation for split
+        ['splitInv', 'splitFz', 'splitSd'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                document.getElementById('splitError').style.display = 'none';
+            });
+        });
+
+        async function loadData() {
+            try {
+                const [qRes, eRes, uRes] = await Promise.all([
+                    fetch('/api/quotations', { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch('/api/expenses', { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch('/api/users', { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+
+                let globalQuotations = [];
+                const quotations = await qRes.json();
+                globalQuotations = quotations;
+                const allExpenses = await eRes.json();
+                const users = await uRes.json();
+
+                const investors = users.filter(u => u.role === 'Investor' && u.linked_client);
+
+                let totalRev = 0, totalExp = 0, investorCount = investors.length;
+                const container = document.getElementById('projectsList');
+                container.innerHTML = '';
+
+                const approved = quotations.filter(q => q.data && q.data.status === 'Approved');
+
+                if (approved.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; padding: 3rem; color: var(--text-muted);">No approved projects found.</div>';
+                }
+
+                approved.forEach(q => {
+                    const data = q.data || {};
+                    const ref = data.refNumber || '';
+                    const client = data.clientName || '';
+                    const rev = data.grandTotal || 0;
+                    
+                    // Match investor
+                    const linkedInvestor = investors.find(u => u.linked_client.trim().toLowerCase() === client.trim().toLowerCase());
+                    const invName = linkedInvestor ? linkedInvestor.username : null;
+
+                    // Calculate expenses
+                    const pExpenses = allExpenses.filter(e => e.data && e.data.project_ref === ref);
+                    const expSum = pExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+
+                    const netProfit = rev - expSum;
+
+                    totalRev += rev;
+                    totalExp += expSum;
+
+                    // Shares logic
+                    const shares = data.profit_shares || {};
+                    const invPct = shares.investor_pct !== undefined ? shares.investor_pct : 0;
+                    const fzPct = shares.partner1_pct !== undefined ? shares.partner1_pct : 50;
+                    const sdPct = shares.partner2_pct !== undefined ? shares.partner2_pct : 50;
+
+                    const invPayout = (netProfit * (invPct / 100));
+                    const fzPayout = (netProfit * (fzPct / 100));
+                    const sdPayout = (netProfit * (sdPct / 100));
+
+                    const safeRef = ref.replace(/'/g, "\\'");
+                    const safeSub = (data.subject || '').replace(/'/g, "\\'");
+                    const safeInvName = invName ? invName.replace(/'/g, "\\'") : '';
+
+                    const card = document.createElement('div');
+                    card.className = 'project-card'; card.style.marginBottom = '0';
+                    card.innerHTML = `
+            </form>
+        </div>
+    </div>
+
+    <!-- Q&A Modal -->
+    <div id="qnaModal" class="modal-overlay" style="display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="modal-content" style="background: white; padding: 2rem; border-radius: 12px; width: 500px; max-height: 80vh; display: flex; flex-direction: column;">
+            <h3>Project Q&A</h3>
+            <div id="qnaModalInfo" style="margin-bottom: 1rem; font-size: 0.9rem;"></div>
+            <div id="qnaMessages" style="flex-grow: 1; overflow-y: auto; background: #f9f9f9; padding: 1rem; border-radius: 8px; display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;"></div>
+            <form id="qnaForm" style="display: flex; gap: 0.5rem;">
+                <input type="hidden" id="qnaQuoteId">
+                <input type="text" id="qnaInput" placeholder="Type message..." style="flex-grow: 1; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;" required>
+                <button type="submit" style="padding: 0.5rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer;">Send</button>
+                <button type="button" onclick="document.getElementById('qnaModal').style.display='none'" style="padding: 0.5rem 1rem; background: #ddd; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                if(e) e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+function fmt(n) { return 'PKR ' + (n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+        function openModal(id, ref, subject, invPct, fzPct, sdPct, investorName) {
+            document.getElementById('modalQuotationId').value = id;
+            document.getElementById('modalInfo').innerHTML = `<b>${ref}</b> - ${subject}<br>Linked Investor: ${investorName || '<i>None</i>'}`;
+            document.getElementById('splitInv').value = invPct;
+            document.getElementById('splitFz').value = fzPct;
+            document.getElementById('splitSd').value = sdPct;
+            document.getElementById('splitError').style.display = 'none';
+            document.getElementById('splitModal').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('splitModal').style.display = 'none'; }
+
+        document.getElementById('splitForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const inv = parseInt(document.getElementById('splitInv').value) || 0;
+            const fz = parseInt(document.getElementById('splitFz').value) || 0;
+            const sd = parseInt(document.getElementById('splitSd').value) || 0;
+
+            if (inv + fz + sd !== 100) {
+                document.getElementById('splitError').style.display = 'block';
+                return;
+            }
+
+            const id = document.getElementById('modalQuotationId').value;
+            const payload = { shares: { investor_pct: inv, partner1_pct: fz, partner2_pct: sd } };
+
+            try {
+                const res = await fetch(`/api/quotations/${id}/profit-shares`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    closeModal();
+                    loadData();
+                } else {
+                    alert('Failed to save shares');
+                }
+            } catch (err) {
+                alert('Connection error');
+            }
+        });
+
+        // Investor Management Logic
+        async function loadInvestors() {
+            try {
+                const res = await fetch('/api/investors', { headers: { 'Authorization': `Bearer ${token}` } });
+                const investors = await res.json();
+                const tbody = document.getElementById('investorsTableBody');
+                if(!tbody) return;
+                tbody.innerHTML = '';
+                
+                if (!investors || investors.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No investors found.</td></tr>';
+                    return;
+                }
+                
+                investors.forEach(inv => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${inv.username}</strong></td>
+                        <td style="color: #10b981; font-weight: bold;">${fmt(inv.committed_amount)}</td>
+                        <td>${inv.profit_percentage}%</td>
+                        <td style="text-align: right;">
+                            <button class="action-btn" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6; border: 1px solid #3b82f6; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.8rem;" onclick="openInvestorModal(${inv.id}, '${inv.username}', ${inv.committed_amount}, ${inv.profit_percentage})">✏️ Edit Profile</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                const tbody = document.getElementById('investorsTableBody');
+                if(tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #ef4444;">Failed to load investors.</td></tr>';
+            }
+        }
+
+        function openInvestorModal(id, username, commitment, profit) {
+            document.getElementById('ipModalUserId').value = id;
+            document.getElementById('ipModalInfo').innerHTML = `Updating profile for <b>${username}</b>`;
+            document.getElementById('ipCommitment').value = commitment;
+            document.getElementById('ipProfit').value = profit;
+            document.getElementById('investorProfileModal').style.display = 'flex';
+        }
+
+        document.getElementById('investorProfileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('ipModalUserId').value;
+            const payload = {
+                committed_amount: parseFloat(document.getElementById('ipCommitment').value) || 0,
+                profit_percentage: parseFloat(document.getElementById('ipProfit').value) || 0
+            };
+
+            try {
+                const res = await fetch(`/api/users/${id}/investor-profile`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    document.getElementById('investorProfileModal').style.display = 'none';
+                    loadInvestors();
+                } else {
+                    alert('Failed to update investor profile');
+                }
+            } catch (err) {
+                alert('Connection error');
+            }
+        });
+
+        // Setup input validation for split
+        ['splitInv', 'splitFz', 'splitSd'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                document.getElementById('splitError').style.display = 'none';
+            });
+        });
+
+        async function loadData() {
+            try {
+                const [qRes, eRes, uRes] = await Promise.all([
+                    fetch('/api/quotations', { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch('/api/expenses', { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch('/api/users', { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+
+                window.globalQuotations = await qRes.json();
+                const allExpenses = await eRes.json();
+                const users = await uRes.json();
+
+                const investors = users.filter(u => u.role === 'Investor' && u.linked_client);
+
+                let totalRev = 0, totalExp = 0, investorCount = investors.length;
+                const container = document.getElementById('projectsList');
+                container.innerHTML = '';
+
+                const approved = globalQuotations.filter(q => q.data && q.data.status === 'Approved');
+
+                if (approved.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; padding: 3rem; color: var(--text-muted);">No approved projects found.</div>';
+                }
+
+                approved.forEach(q => {
+                    const data = q.data || {};
+                    const ref = data.refNumber || '';
+                    const client = data.clientName || '';
+                    const rev = data.grandTotal || 0;
+                    
+                    // Match investor
+                    const linkedInvestor = investors.find(u => u.linked_client.trim().toLowerCase() === client.trim().toLowerCase());
+                    const invName = linkedInvestor ? linkedInvestor.username : null;
+
+                    // Calculate expenses
+                    const pExpenses = allExpenses.filter(e => e.data && e.data.project_ref === ref);
+                    const expSum = pExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+
+                    const netProfit = rev - expSum;
+
+                    totalRev += rev;
+                    totalExp += expSum;
+
+                    // Shares logic
+                    const shares = data.profit_shares || {};
+                    const invPct = shares.investor_pct !== undefined ? shares.investor_pct : 0;
+                    const fzPct = shares.partner1_pct !== undefined ? shares.partner1_pct : 50;
+                    const sdPct = shares.partner2_pct !== undefined ? shares.partner2_pct : 50;
+
+                    const invPayout = (netProfit * (invPct / 100));
+                    const fzPayout = (netProfit * (fzPct / 100));
+                    const sdPayout = (netProfit * (sdPct / 100));
+
+                    const safeRef = ref.replace(/'/g, "\\'");
+                    const safeSub = (data.subject || '').replace(/'/g, "\\'");
+                    const safeInvName = invName ? invName.replace(/'/g, "\\'") : '';
+
+                    const card = document.createElement('div');
+                    card.className = 'project-card'; card.style.marginBottom = '0';
+                    card.innerHTML = `
+                        <div class="project-header">
+                            <div>
+                                <h3>${data.subject || 'Untitled Project'}</h3>
+                                <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.3rem;">Client: <strong>${client || '-'}</strong> | Investor: <strong>${invName || '<i style="color:#ef4444;">None</i>'}</strong></div>
+                            </div>
+                            <div style="display: flex; gap: 1rem; align-items: center;">
+                                <span class="project-ref">${ref || '-'}</span>
+                                <button class="action-btn" style="padding: 0.4rem 1rem; font-size: 0.8rem; background: #f59e0b; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;" onclick="openQnaModal(${q.id}, '${safeRef}', '${safeSub}')">💬 Q&A</button>
+                                <button class="cta-button" style="padding: 0.4rem 1rem; font-size: 0.8rem;" onclick="openModal(${q.id}, '${safeRef}', '${safeSub}', ${invPct}, ${fzPct}, ${sdPct}, '${safeInvName}')">⚙️ Set Profit Split</button>
+                            </div>
+                        </div>
+
+                        <div class="meta-grid">
+                            <div class="meta-box">
+                                <div class="meta-label">Project Value</div>
+                                <div class="meta-value" style="color: #3b82f6;">${fmt(rev)}</div>
+                            </div>
+                            <div class="meta-box">
+                                <div class="meta-label">Total Expenses</div>
+                                <div class="meta-value" style="color: #ef4444;">${fmt(expSum)}</div>
+                            </div>
+                            <div class="meta-box">
+                                <div class="meta-label">Net Profit</div>
+                                <div class="meta-value" style="color: #10b981;">${fmt(netProfit)}</div>
+                            </div>
+                        </div>
+
+                        <div class="split-grid">
+                            <div class="split-box">
+                                <div class="split-title"><span style="color: #f59e0b;">Investor Share</span> <span>${invPct}%</span></div>
+                                <div class="split-amount" style="color: #f59e0b;">${fmt(invPayout)}</div>
+                            </div>
+                            <div class="split-box">
+                                <div class="split-title"><span style="color: #8b5cf6;">Faizan Madad</span> <span>${fzPct}%</span></div>
+                                <div class="split-amount" style="color: #8b5cf6;">${fmt(fzPayout)}</div>
+                            </div>
+                            <div class="split-box">
+                                <div class="split-title"><span style="color: #ec4899;">M. Saood Khattak</span> <span>${sdPct}%</span></div>
+                                <div class="split-amount" style="color: #ec4899;">${fmt(sdPayout)}</div>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+                document.getElementById('statRevenue').innerText = fmt(totalRev);
+                document.getElementById('statExpenses').innerText = fmt(totalExp);
+                document.getElementById('statProfit').innerText = fmt(totalRev - totalExp);
+                document.getElementById('statInvestors').innerText = investorCount;
+
+            } catch (err) {
+                document.getElementById('projectsList').innerHTML = '<div style="text-align: center; color: #ef4444; padding: 2rem;">Error loading financial data.</div>';
+            }
+        }
+
+        // Q&A Logic
+        function openQnaModal(id, ref, subject) {
+            document.getElementById('qnaQuoteId').value = id;
+            document.getElementById('qnaModalInfo').innerHTML = `<b>Project:</b> ${ref} - ${subject}`;
+            
+            const q = globalQuotations.find(x => x.id === id);
+            const messages = (q && q.data && q.data.qna_messages) ? q.data.qna_messages : [];
+            const container = document.getElementById('qnaMessages');
+            container.innerHTML = '';
+            
+            if (messages.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: var(--text-muted); margin-top: 2rem;">No messages yet.</div>';
+            } else {
+                messages.forEach(msg => {
+                    const isMe = msg.sender_role === 'Admin' || msg.sender_role === 'Managing Director';
+                    const div = document.createElement('div');
+                    div.style.cssText = `max-width: 80%; padding: 0.8rem 1rem; border-radius: 12px; ${isMe ? 'align-self: flex-end; background: #3b82f6; color: white;' : 'align-self: flex-start; background: white; border: 1px solid #ddd;'}`;
+                    div.innerHTML = `
+                        <div style="font-size: 0.75rem; opacity: 0.8; margin-bottom: 0.2rem;">${msg.sender_name} (${msg.sender_role})</div>
+                        <div style="font-size: 0.95rem;">${msg.message}</div>
+                        <div style="font-size: 0.7rem; opacity: 0.7; margin-top: 0.4rem; text-align: right;">${new Date(msg.timestamp).toLocaleString()}</div>
+                    `;
+                    container.appendChild(div);
+                });
+                container.scrollTop = container.scrollHeight;
+            }
+            
+            document.getElementById('qnaModal').style.display = 'flex';
+        }
+
+        document.getElementById('qnaForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('qnaQuoteId').value;
+            const message = document.getElementById('qnaInput').value;
+            
+            try {
+                const res = await fetch(`/api/quotations/${id}/qna`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ message })
+                });
+                if (res.ok) {
+                    document.getElementById('qnaInput').value = '';
+                    await loadData();
+                    // Reopen with new messages
+                    const refMatch = document.getElementById('qnaModalInfo').innerText.match(/Project: (.*?) -/);
+                    const subMatch = document.getElementById('qnaModalInfo').innerText.match(/- (.*)/);
+                    if(refMatch && subMatch) openQnaModal(parseInt(id), refMatch[1], subMatch[1]);
+                }
+            } catch (err) {
+                alert('Connection error');
+            }
+        });
+
+        // Load initial data
+        loadData();
+        loadInvestors();
+    </script>
+</body>
+</html>

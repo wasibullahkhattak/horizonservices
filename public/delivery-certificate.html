@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Certificates - Horizon Goods</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        /* Modal Styles */
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: white; 
+            color: black;
+            border: 1px solid #ccc;
+            padding: 2rem; border-radius: 12px; width: 90%; max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content h3, .modal-content label {
+            color: black !important;
+            font-weight: bold;
+        }
+        .modal-content input, .modal-content select {
+            background-color: white !important;
+            color: black !important;
+            border: 1px solid #aaa !important;
+            margin-bottom: 1.5rem;
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 6px;
+        }
+        .modal-content .action-btn {
+            color: #333 !important;
+        }
+        .modal-table {
+            width: 100%; text-align: left; border-collapse: collapse; margin-top: 1rem; margin-bottom: 1.5rem;
+        }
+        .modal-table th, .modal-table td {
+            color: black; border-bottom: 1px solid #eee; padding: 0.6rem;
+        }
+        .modal-table th { background: #f9fafb; font-size: 0.9rem;}
+        .modal-table input { margin-bottom: 0 !important; padding: 0.4rem !important; }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html" class="active">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div style="margin-bottom: 3rem; text-align: center;">
+            <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Delivery & Completion Certificates</h2>
+            <p style="color: var(--text-muted);">Generate delivery challans and completion certificates for your approved projects.</p>
+        </div>
+
+        <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+            <h3>Approved Projects Directory</h3>
+            <table class="data-table" style="width: 100%; text-align: left; margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>Ref No.</th>
+                        <th>Client</th>
+                        <th>Subject</th>
+                        <th>Total Amount</th>
+                        <th>Approval Date</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="projectsList">
+                    <!-- Injected by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Generate Document Modal -->
+    <div id="generateChallanModal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <h3 id="modalTitle" style="margin-bottom: 1.5rem;">📄 Generate Document</h3>
+            <form id="challanForm">
+                <input type="hidden" id="modalQuoteId">
+                <input type="hidden" id="modalDocType">
+                
+                <p style="background: #f3f4f6; padding: 1rem; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 1.5rem;" id="modalProjectInfo"></p>
+
+                <div style="display: flex; gap: 1rem;">
+                    <div style="flex: 1;">
+                        <label>Delivery Person Name</label>
+                        <input type="text" id="deliveryPerson" required placeholder="e.g. Ali Raza">
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Delivery Date & Time</label>
+                        <input type="datetime-local" id="deliveryDateTime" required>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 1rem; margin-bottom: 1rem;">
+                    <h4 style="color: #333;">Items to Deliver</h4>
+                    <p style="font-size: 0.8rem; color: #666; margin-top: 0.3rem;">Adjust the "Delivered" quantity. Pending quantity will automatically calculate on the printout.</p>
+                    <table class="modal-table">
+                        <thead>
+                            <tr>
+                                <th>Item Detail</th>
+                                <th style="width: 80px;">Unit</th>
+                                <th style="width: 100px;">Total Qty</th>
+                                <th style="width: 120px;">Delivered Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalItemsList">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="text-align: right; margin-top: 1.5rem;">
+                    <button type="button" class="action-btn" style="margin-right: 1rem; border: none; background: transparent; font-weight: bold; cursor: pointer;" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="cta-button" style="padding: 0.6rem 1.5rem; background: #10b981;">Generate & Print</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        
+        let allApprovedQuotations = [];
+
+        function closeModal() {
+            document.getElementById('generateChallanModal').style.display = 'none';
+        }
+
+        async function initDashboard() {
+            await loadProjects();
+        }
+
+        async function loadProjects() {
+            try {
+                const res = await fetch('/api/quotations', { headers: { 'Authorization': `Bearer ${token}` } });
+                const records = await res.json();
+
+                const pList = document.getElementById('projectsList');
+                pList.innerHTML = '';
+                
+                allApprovedQuotations = records.filter(r => r.data && r.data.status === 'Approved');
+
+                if (allApprovedQuotations.length === 0) {
+                    pList.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No Active Projects found.</td></tr>';
+                }
+
+                allApprovedQuotations.forEach(q => {
+                    const data = q.data || {};
+                    
+                    const safeRef = (data.refNumber || '').replace(/'/g, "\\'");
+                    const safeSub = (data.subject || '').replace(/'/g, "\\'");
+                    
+                    let actionHtml = `
+                        <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                            <button class="action-btn" style="background: rgba(16, 185, 129, 0.2); color: #10b981; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; border: 1px solid #10b981;" onclick="openGenerateModal(${q.id}, 'challan')">📄 Delivery Challan</button>
+                            <button class="action-btn" style="background: rgba(59, 130, 246, 0.2); color: #3b82f6; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; border: 1px solid #3b82f6;" onclick="openGenerateModal(${q.id}, 'completion')">🏆 Completion Cert.</button>
+                            ${!data.work_completed ? `<button class="action-btn" style="background: rgba(139, 92, 246, 0.2); color: #8b5cf6; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; border: 1px solid #8b5cf6;" onclick="toggleWorkCompleted(${q.id}, true)">✅ Mark Completed</button>` : `<button class="action-btn" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; border: 1px solid transparent; text-decoration: underline;" onclick="toggleWorkCompleted(${q.id}, false)">❌ Undo Completion</button>`}
+                        </div>
+                    `;
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-family: monospace; color: var(--primary); font-weight: bold;">${data.refNumber || '-'}</td>
+                        <td>${data.clientName || '-'}</td>
+                        <td style="font-weight: bold; color: white;">${data.subject || '-'}</td>
+                        <td style="font-weight: bold; color: #10b981;">PKR ${(data.grandTotal || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td style="color: var(--text-muted); font-size: 0.85rem;">${q.created_at ? new Date(q.created_at).toLocaleString() : '-'}</td>
+                        <td style="text-align: right;">
+                            ${actionHtml}
+                        </td>
+                    `;
+                    pList.appendChild(tr);
+                });
+            } catch (e) {
+                console.error("Failed to load projects", e);
+            }
+        }
+
+        async function toggleWorkCompleted(id, isCompleting) {
+            const msg = isCompleting ? 'Are you sure you want to mark this project as Work Completed? This will update the Investor Dashboard.' : 'Are you sure you want to UNDO the Work Completed status?';
+            if(confirm(msg)) {
+                try {
+                    const res = await fetch(`/api/quotations/${id}/toggle-work-completed`, {
+                        method: 'PUT',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if(res.ok) {
+                        loadProjects();
+                    } else {
+                        alert('Failed to update status.');
+                    }
+                } catch(e) {
+                    alert('Connection error');
+                }
+            }
+        }
+
+        function openGenerateModal(id, docType) {
+            const quote = allApprovedQuotations.find(q => q.id === id);
+            if(!quote) return;
+            
+            const data = quote.data;
+            
+            if (docType === 'completion') {
+                const docRef = "CC-" + (data.refNumber || `COMP-${Date.now()}`);
+                const deliveredItems = [];
+                if (data.items && data.items.length > 0) {
+                    data.items.forEach(item => {
+                        deliveredItems.push({
+                            detail: item.detail || item.description || '-',
+                            unit: item.unit || '-',
+                            totalQty: item.qty,
+                            deliveredQty: item.qty,
+                            pendingQty: 0
+                        });
+                    });
+                }
+
+                const printData = {
+                    docType: 'completion',
+                    docRef: docRef,
+                    quoteRef: data.refNumber,
+                    clientName: data.clientName,
+                    address: data.address,
+                    contactNumber: data.contactNumber,
+                    subject: data.subject,
+                    deliveryPerson: '',
+                    deliveryDateTime: new Date().toLocaleString(),
+                    items: deliveredItems
+                };
+
+                localStorage.setItem('printChallanData', JSON.stringify(printData));
+                window.open('challan-print.html', '_blank');
+                return;
+            }
+
+            document.getElementById('modalQuoteId').value = id;
+            document.getElementById('modalDocType').value = docType;
+            
+            if (docType === 'completion') {
+                document.getElementById('modalTitle').innerText = '🏆 Generate Completion Certificate';
+            } else {
+                document.getElementById('modalTitle').innerText = '📄 Generate Delivery Challan';
+            }
+
+            document.getElementById('modalProjectInfo').innerHTML = `<b>Project:</b> ${data.subject} <br><span style="color:#555; font-family:monospace; font-size:0.9rem;">${data.refNumber}</span> <br><span style="color:#555; font-size:0.9rem;">Client: ${data.clientName}</span>`;
+            
+            // Set current date/time
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('deliveryDateTime').value = now.toISOString().slice(0,16);
+            document.getElementById('deliveryPerson').value = '';
+
+            const tbody = document.getElementById('modalItemsList');
+            tbody.innerHTML = '';
+            
+            if(data.items && data.items.length > 0) {
+                data.items.forEach((item, index) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-size: 0.9rem;">${item.detail || item.description || '-'}</td>
+                        <td>${item.unit || '-'}</td>
+                        <td style="font-weight: bold;">${item.qty}</td>
+                        <td><input type="number" class="deliv-qty" data-index="${index}" value="${item.qty}" min="0" max="${item.qty}" step="any" style="width: 80px;"></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No items found.</td></tr>';
+            }
+
+            document.getElementById('generateChallanModal').style.display = 'flex';
+        }
+
+        document.getElementById('challanForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const quoteId = document.getElementById('modalQuoteId').value;
+            const quote = allApprovedQuotations.find(q => q.id == quoteId);
+            if(!quote) return;
+            
+            const data = quote.data;
+            const deliveryPerson = document.getElementById('deliveryPerson').value;
+            const deliveryDateTime = document.getElementById('deliveryDateTime').value;
+            
+            // Build items array with delivered quantities
+            const deliveredItems = [];
+            const inputs = document.querySelectorAll('.deliv-qty');
+            
+            inputs.forEach(input => {
+                const idx = input.getAttribute('data-index');
+                const origItem = data.items[idx];
+                const deliveredQty = parseFloat(input.value) || 0;
+                
+                if (deliveredQty > 0) {
+                    deliveredItems.push({
+                        detail: origItem.detail || origItem.description || '-',
+                        unit: origItem.unit || '-',
+                        totalQty: origItem.qty,
+                        deliveredQty: deliveredQty,
+                        pendingQty: origItem.qty - deliveredQty
+                    });
+                }
+            });
+            
+            if(deliveredItems.length === 0) {
+                alert("Please specify at least 1 delivered quantity.");
+                return;
+            }
+
+            const docType = document.getElementById('modalDocType').value;
+            
+            // Generate challan/completion ref
+            let docRef = "";
+            if (docType === 'completion') {
+                docRef = "CC-" + (data.refNumber || `COMP-${Date.now()}`);
+            } else {
+                docRef = "DC-" + (data.refNumber || `CHALLAN-${Date.now()}`);
+            }
+
+            const printData = {
+                docType: docType,
+                docRef: docRef,
+                quoteRef: data.refNumber,
+                clientName: data.clientName,
+                address: data.address,
+                contactNumber: data.contactNumber,
+                subject: data.subject,
+                woNumber: data.wo_number || null,
+                woDate: data.wo_date || null,
+                deliveryPerson: deliveryPerson,
+                deliveryDateTime: new Date(deliveryDateTime).toLocaleString(),
+                items: deliveredItems
+            };
+
+            localStorage.setItem('printChallanData', JSON.stringify(printData));
+            
+            closeModal();
+            window.open('challan-print.html', '_blank');
+        });
+
+        initDashboard();
+    </script>
+
+    <script>
+    // Hide Admin Portal link for non-admin roles
+    (function() {
+        var role = localStorage.getItem('role');
+        if (role !== 'Admin' && role !== 'Managing Director') {
+            document.addEventListener('DOMContentLoaded', function() {
+                var links = document.querySelectorAll('.nav-links a');
+                links.forEach(function(a) {
+                    if (a.href.indexOf('admin-portal') !== -1 || a.href.indexOf('partners-dashboard') !== -1) {
+                        a.style.display = 'none';
+                    }
+                });
+            });
+        }
+    })();
+    </script>
+</body>
+</html>

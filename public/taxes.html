@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Dashboard - Horizon Goods</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 1rem;
+        }
+        .tab-btn {
+            background: rgba(255,255,255,0.05);
+            color: #aaa;
+            border: 1px solid transparent;
+            padding: 0.6rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        .tab-btn.active {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+
+        .filter-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-container select {
+            background: rgba(255,255,255,0.05);
+            color: white;
+            border: 1px solid var(--card-border);
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: white; 
+            color: black;
+            border: 1px solid #ccc;
+            padding: 2rem; border-radius: 12px; width: 90%; max-width: 500px;
+        }
+        .modal-content h3, .modal-content label {
+            color: black !important;
+            font-weight: bold;
+        }
+        .modal-content input {
+            background-color: white !important;
+            color: black !important;
+            border: 1px solid #aaa !important;
+            margin-bottom: 1.5rem;
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html" class="active">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" id="logoutBtn" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Logout</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div>
+                <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Tax Dashboard</h2>
+                <p style="color: var(--text-muted);">Manage withheld taxes and export PSID compliance reports.</p>
+            </div>
+            <div>
+                <button class="action-btn" style="background: rgba(16, 185, 129, 0.2); color: #10b981; padding: 0.6rem 1rem; border-radius: 6px; font-weight: bold; border: 1px solid #10b981; margin-right: 0.5rem;" onclick="exportSalesTaxCSV()">📥 Monthly Sales Tax CSV</button>
+                <button class="action-btn" style="background: rgba(59, 130, 246, 0.2); color: #3b82f6; padding: 0.6rem 1rem; border-radius: 6px; font-weight: bold; border: 1px solid #3b82f6;" onclick="exportITCSV()">📥 Yearly IT CSV</button>
+            </div>
+        </div>
+
+        <div class="filter-container">
+            <select id="monthFilter" onchange="renderTaxes()">
+                <option value="All">All Months</option>
+            </select>
+            <select id="yearFilter" onchange="renderTaxes()">
+                <option value="All">All Years</option>
+            </select>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('SRB')">SRB</button>
+            <button class="tab-btn" onclick="switchTab('GST')">GST</button>
+            <button class="tab-btn" onclick="switchTab('IT15')">IT (15%)</button>
+            <button class="tab-btn" onclick="switchTab('IT5')">IT (5.5%)</button>
+        </div>
+
+        <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+            <h3 id="tableTitle" style="margin-bottom: 1rem;">SRB Records</h3>
+            
+            <div style="display: flex; gap: 2rem; margin-bottom: 1.5rem; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px;">
+                <div>Total Billed: <strong style="color: white;">PKR <span id="summaryBilled">0</span></strong></div>
+                <div>Calculated Tax: <strong style="color: #f59e0b;">PKR <span id="summaryTax">0</span></strong></div>
+                <div>Total WHT Held: <strong style="color: #10b981;">PKR <span id="summaryWHT">0</span></strong></div>
+                <div>Remaining Tax: <strong style="color: #ef4444;">PKR <span id="summaryRemaining">0</span></strong></div>
+            </div>
+
+            <table class="data-table" style="width: 100%; text-align: left;">
+                <thead>
+                    <tr>
+                        <th>Invoice Ref</th>
+                        <th>Date</th>
+                        <th>Client</th>
+                        <th>Inv Amount</th>
+                        <th>Tax Calculated</th>
+                        <th style="color: #10b981;">WHT Held</th>
+                        <th style="color: #ef4444;">Remaining Tax</th>
+                        <th style="color: #3b82f6;">PSID</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="taxList">
+                    <!-- Injected by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Update PSID Modal -->
+    <div id="psidModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1.5rem;">🏦 Record WHT & PSID</h3>
+            <form id="psidForm">
+                <input type="hidden" id="mInvId">
+                
+                <p id="mInvInfo" style="margin-bottom: 1rem; background: #f3f4f6; padding: 1rem; border-radius: 8px; font-size: 0.9rem; color: #333;"></p>
+
+                <label>Amount Withheld (PKR)</label>
+                <input type="number" step="0.01" id="mWhtAmount" placeholder="e.g. 15000">
+
+                <label id="psidLabel">FBR PSID Number</label>
+                <input type="text" id="mPsid" placeholder="e.g. 123456789012345">
+
+                <div style="text-align: right; margin-top: 1rem;">
+                    <button type="button" class="action-btn" style="margin-right: 1rem; border: none; background: transparent; font-weight: bold; cursor: pointer;" onclick="document.getElementById('psidModal').style.display='none'">Cancel</button>
+                    <button type="submit" class="cta-button" style="padding: 0.6rem 1.5rem; background: #10b981;">Save Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+
+        let allInvoices = [];
+        let currentTab = 'SRB';
+
+        async function initTaxes() {
+            try {
+                const res = await fetch('/api/invoices', { headers: { 'Authorization': `Bearer ${token}` } });
+                allInvoices = await res.json();
+                populateFilters();
+                renderTaxes();
+            } catch (e) {
+                console.error("Failed to load invoices", e);
+            }
+        }
+
+        function populateFilters() {
+            const months = new Set();
+            const years = new Set();
+
+            allInvoices.forEach(inv => {
+                const dStr = inv.data.invoiceDate || inv.created_at;
+                const d = new Date(dStr);
+                if (!isNaN(d.getTime())) {
+                    months.add(d.getMonth() + 1); // 1-12
+                    years.add(d.getFullYear());
+                }
+            });
+
+            const mSel = document.getElementById('monthFilter');
+            [...months].sort((a,b)=>a-b).forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = new Date(2000, m - 1, 1).toLocaleString('default', { month: 'long' });
+                mSel.appendChild(opt);
+            });
+
+            const ySel = document.getElementById('yearFilter');
+            [...years].sort((a,b)=>b-a).forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y;
+                ySel.appendChild(opt);
+            });
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const btns = document.querySelectorAll('.tab-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            let title = tab;
+            if(tab === 'IT15') title = 'IT (15%)';
+            if(tab === 'IT5') title = 'IT (5.5%)';
+            
+            document.getElementById('tableTitle').textContent = `${title} Records`;
+            renderTaxes();
+        }
+
+        function getFilteredInvoices() {
+            const selectedMonth = document.getElementById('monthFilter').value;
+            const selectedYear = document.getElementById('yearFilter').value;
+
+            return allInvoices.filter(inv => {
+                const dStr = inv.data.invoiceDate || inv.created_at;
+                const d = new Date(dStr);
+                
+                if (selectedMonth !== 'All' && (d.getMonth() + 1).toString() !== selectedMonth) return false;
+                if (selectedYear !== 'All' && d.getFullYear().toString() !== selectedYear) return false;
+
+                const taxes = inv.data.taxes || {};
+
+                if (currentTab === 'SRB') return inv.type === 'SRB';
+                if (currentTab === 'GST') return inv.type === 'GST';
+                if (currentTab === 'IT15') return inv.type === 'Normal' && taxes.it15;
+                if (currentTab === 'IT5') return inv.type === 'Normal' && taxes.it5;
+
+                return false;
+            });
+        }
+
+        function getCalculatedTax(inv) {
+            const data = inv.data;
+            const gTotal = parseFloat(data.grandTotal || 0);
+            
+            if (currentTab === 'GST') return gTotal - (gTotal / 1.18);
+            if (currentTab === 'SRB') return gTotal - (gTotal / 1.15);
+            if (currentTab === 'IT15') return gTotal - (gTotal / 1.15);
+            if (currentTab === 'IT5') return gTotal - (gTotal / 1.055);
+            
+            return 0;
+        }
+
+        function renderTaxes() {
+            const list = document.getElementById('taxList');
+            list.innerHTML = '';
+            
+            const filtered = getFilteredInvoices();
+
+            let sumBilled = 0;
+            let sumTax = 0;
+            let sumWht = 0;
+            let sumRemaining = 0;
+
+            if (filtered.length === 0) {
+                list.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No invoices found for this criteria.</td></tr>';
+            } else {
+                filtered.forEach(inv => {
+                    const data = inv.data || {};
+                    const gTotal = parseFloat(data.grandTotal || 0);
+                    const calcTax = getCalculatedTax(inv);
+                    const wht = parseFloat(data.wht_amount || 0);
+                    const remainingTax = calcTax - wht;
+                    const psid = data.psid || '-';
+
+                    sumBilled += gTotal;
+                    sumTax += calcTax;
+                    sumWht += wht;
+                    sumRemaining += remainingTax;
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-family: monospace; font-weight: bold;">${data.invoiceRef || '-'}</td>
+                        <td style="font-size: 0.85rem;">${data.invoiceDate || new Date(inv.created_at).toLocaleDateString()}</td>
+                        <td>${data.clientName || '-'}</td>
+                        <td style="font-weight: bold;">${gTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td style="color: #f59e0b;">${calcTax.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td style="color: #10b981; font-weight: bold;">${wht > 0 ? wht.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '-'}</td>
+                        <td style="color: #ef4444; font-weight: bold;">${remainingTax.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td style="color: #3b82f6; font-family: monospace;">${psid}</td>
+                        <td style="text-align: right;">
+                            <button class="action-btn" style="background: rgba(255, 255, 255, 0.1); padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.8rem; border: 1px solid #ccc; color: white;" onclick="openPsidModal(${inv.id})">✏️ Update</button>
+                        </td>
+                    `;
+                    list.appendChild(tr);
+                });
+            }
+
+            document.getElementById('summaryBilled').textContent = sumBilled.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('summaryTax').textContent = sumTax.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('summaryWHT').textContent = sumWht.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('summaryRemaining').textContent = sumRemaining.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        function openPsidModal(id) {
+            const inv = allInvoices.find(i => i.id === id);
+            if(!inv) return;
+            const data = inv.data || {};
+            
+            document.getElementById('mInvId').value = id;
+            document.getElementById('mInvInfo').innerHTML = `<b>Invoice:</b> ${data.invoiceRef}<br><b>Client:</b> ${data.clientName}<br><b>Total:</b> PKR ${parseFloat(data.grandTotal || 0).toLocaleString()}`;
+            document.getElementById('mWhtAmount').value = data.wht_amount || '';
+            document.getElementById('mPsid').value = data.psid || '';
+            
+            if (inv.type === 'SRB' || currentTab === 'SRB') {
+                document.getElementById('psidLabel').textContent = 'SRB PSID Number';
+            } else {
+                document.getElementById('psidLabel').textContent = 'FBR PSID Number';
+            }
+
+            document.getElementById('psidModal').style.display = 'flex';
+        }
+
+        document.getElementById('psidForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('mInvId').value;
+            const wht = document.getElementById('mWhtAmount').value;
+            const psid = document.getElementById('mPsid').value;
+
+            try {
+                const res = await fetch(`/api/invoices/${id}/tax`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ wht_amount: parseFloat(wht || 0), psid: psid })
+                });
+                
+                if (res.ok) {
+                    document.getElementById('psidModal').style.display = 'none';
+                    await initTaxes();
+                } else {
+                    alert("Error saving record.");
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        });
+
+        function downloadCSV(csvContent, filename) {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function exportSalesTaxCSV() {
+            const selectedMonth = document.getElementById('monthFilter').value;
+            const selectedYear = document.getElementById('yearFilter').value;
+            
+            const salesInvoices = allInvoices.filter(inv => {
+                const dStr = inv.data.invoiceDate || inv.created_at;
+                const d = new Date(dStr);
+                if (selectedMonth !== 'All' && (d.getMonth() + 1).toString() !== selectedMonth) return false;
+                if (selectedYear !== 'All' && d.getFullYear().toString() !== selectedYear) return false;
+                return inv.type === 'SRB' || inv.type === 'GST';
+            });
+
+            let csv = "Invoice Ref,Type,Date,Client,Base Amount,Calculated Tax,WHT Held,PSID\n";
+            salesInvoices.forEach(inv => {
+                const d = inv.data;
+                const gTotal = parseFloat(d.grandTotal || 0);
+                
+                let calcTax = 0;
+                if (inv.type === 'GST') calcTax = gTotal - (gTotal / 1.18);
+                if (inv.type === 'SRB') calcTax = gTotal - (gTotal / 1.15);
+                
+                const base = gTotal - calcTax;
+                
+                csv += `"${d.invoiceRef}","${inv.type}","${d.invoiceDate || inv.created_at}","${d.clientName}",${base.toFixed(2)},${calcTax.toFixed(2)},${d.wht_amount || 0},"${d.psid || ''}"\n`;
+            });
+
+            downloadCSV(csv, `Monthly_Sales_Tax_Report.csv`);
+        }
+
+        function exportITCSV() {
+            const selectedYear = document.getElementById('yearFilter').value;
+            
+            const itInvoices = allInvoices.filter(inv => {
+                const dStr = inv.data.invoiceDate || inv.created_at;
+                const d = new Date(dStr);
+                if (selectedYear !== 'All' && d.getFullYear().toString() !== selectedYear) return false;
+                return inv.type === 'Normal' && (inv.data.taxes?.it5 || inv.data.taxes?.it15);
+            });
+
+            let csv = "Invoice Ref,IT Type,Date,Client,Invoice Amount,WHT Held,PSID\n";
+            itInvoices.forEach(inv => {
+                const d = inv.data;
+                const gTotal = parseFloat(d.grandTotal || 0);
+                const typeLabel = d.taxes?.it15 ? 'IT 15%' : 'IT 5.5%';
+                
+                csv += `"${d.invoiceRef}","${typeLabel}","${d.invoiceDate || inv.created_at}","${d.clientName}",${gTotal.toFixed(2)},${d.wht_amount || 0},"${d.psid || ''}"\n`;
+            });
+
+            downloadCSV(csv, `Yearly_Income_Tax_Report.csv`);
+        }
+
+        initTaxes();
+    </script>
+</body>
+</html>

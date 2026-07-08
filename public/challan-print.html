@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Delivery Challan / Completion Certificate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #000;
+            background: #fff;
+            margin: 0;
+            padding: 0;
+            font-size: 14px;
+        }
+        .print-container {
+            width: 210mm; /* A4 width */
+            min-height: 297mm; /* A4 height */
+            margin: 0 auto;
+            padding: 20mm;
+            box-sizing: border-box;
+            background: #fff;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #000;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        .company-info h1 {
+            margin: 0;
+            font-size: 28px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .company-info p {
+            margin: 5px 0 0 0;
+            font-size: 14px;
+            color: #555;
+        }
+        .document-title {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .document-title h2 {
+            margin: 0;
+            font-size: 22px;
+            text-decoration: underline;
+            text-transform: uppercase;
+        }
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .meta-box {
+            border: 1px solid #000;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        .meta-box h4 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 5px;
+        }
+        .meta-item {
+            display: flex;
+            margin-bottom: 5px;
+        }
+        .meta-label {
+            font-weight: bold;
+            width: 140px;
+        }
+        .meta-value {
+            flex: 1;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 40px;
+        }
+        th, td {
+            border: 1px solid #000;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background-color: #f3f4f6;
+            font-weight: bold;
+        }
+        td.item-detail {
+            text-align: left;
+        }
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 80px;
+        }
+        .sig-box {
+            width: 250px;
+            text-align: center;
+        }
+        .sig-line {
+            border-top: 1px solid #000;
+            margin-top: 50px;
+            padding-top: 5px;
+            font-weight: bold;
+        }
+
+        @media print {
+            body {
+                background: none;
+            }
+            .print-container {
+                margin: 0;
+                padding: 15mm;
+                width: 100%;
+                min-height: auto;
+                box-shadow: none;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        .print-btn-wrapper {
+            text-align: center;
+            margin: 20px;
+        }
+        .print-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="print-btn-wrapper no-print">
+        <button class="print-btn" onclick="window.print()">🖨️ Print Document</button>
+    </div>
+    
+    <div class="print-container">
+        <div class="header" style="border-bottom: none; padding-bottom: 0;">
+            <div style="display: flex; justify-content: space-between; width: 100%; align-items: flex-start;">
+                <div>
+                    <img src="horizon_logo.png" alt="Horizon Logo" style="width: 320px;">
+                </div>
+                <div style="text-align: left; max-width: 350px; font-size: 13px; line-height: 1.4;">
+                    <div>M. Asad Khattak: +92-315-6070718</div>
+                    <div>Faizan Madad: +92-304-2946-465</div>
+                    <div>faizan.madad92@gmail.com</div>
+                    <div style="margin-top: 10px; font-style: italic;">
+                        We deal in electrical, mechanical, civil, interior designing work, supplier of technical and non technical items, import export, marine engineering and maintenance Services and consultancy services.
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="border-top: 2px solid #000; margin-top: 15px; margin-bottom: 20px;"></div>
+
+        <div class="document-title" style="margin-bottom: 30px; position: relative;">
+            <div style="position: absolute; right: 0; top: 0; text-align: right; font-size: 14px;">
+                <strong>Date:</strong> <span id="docDate"></span>
+            </div>
+            <h2 id="docMainTitle" style="margin: 0; color: #1a2c5b; text-decoration: underline;">Delivery Challan</h2>
+        </div>
+
+        <div class="meta-grid">
+            <div class="meta-box">
+                <h4>Bill To / Client Details</h4>
+                <div class="meta-item">
+                    <span class="meta-label">Client Name:</span>
+                    <span class="meta-value" id="cName"></span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Address:</span>
+                    <span class="meta-value" id="cAddress"></span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Contact:</span>
+                    <span class="meta-value" id="cContact"></span>
+                </div>
+                <div class="meta-item" style="margin-top: 10px;">
+                    <span class="meta-label">Subject/Project:</span>
+                    <span class="meta-value" id="cSubject" style="font-weight: 600;"></span>
+                </div>
+            </div>
+
+            <div class="meta-box">
+                <h4>Delivery Details</h4>
+                <div class="meta-item">
+                    <span class="meta-label" id="lblDocRef">Challan Ref No:</span>
+                    <span class="meta-value" id="dDocRef" style="font-family: monospace; font-weight: bold;"></span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Quotation Ref No:</span>
+                    <span class="meta-value" id="dQuoteRef" style="font-family: monospace;"></span>
+                </div>
+                <div class="meta-item" id="woRow" style="display: none; margin-top: 5px;">
+                    <span class="meta-label">WO/PO Ref No:</span>
+                    <span class="meta-value" id="dWoRef" style="font-family: monospace; font-weight: bold; color: #1a2c5b;"></span>
+                </div>
+                <div class="meta-item" id="woDateRow" style="display: none;">
+                    <span class="meta-label">WO/PO Date:</span>
+                    <span class="meta-value" id="dWoDate"></span>
+                </div>
+                <div class="meta-item" id="delivPersonRow" style="margin-top: 10px;">
+                    <span class="meta-label">Delivered By:</span>
+                    <span class="meta-value" id="dPerson"></span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Date & Time:</span>
+                    <span class="meta-value" id="dTime"></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="completionStatement" style="display:none; font-size: 16px; margin-bottom: 20px; font-weight: bold; text-align: center; border: 1px solid #10b981; padding: 15px; color: #047857; background: #ecfdf5; border-radius: 6px;">
+            This is to certify that the work regarding "<span id="compSubjName"></span>" is completed as per standard.
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 50px;">S.No</th>
+                    <th>Item Description</th>
+                    <th style="width: 80px;">Unit</th>
+                    <th style="width: 100px;">Total Qty</th>
+                    <th style="width: 100px;">Delivered Qty</th>
+                    <th style="width: 100px;">Pending Qty</th>
+                </tr>
+            </thead>
+            <tbody id="itemsTableBody">
+                <!-- Injected via JS -->
+            </tbody>
+        </table>
+
+        <div class="signatures">
+            <div class="sig-box">
+                <div class="sig-line">Authorized Signature (Horizon)</div>
+            </div>
+            <div class="sig-box" id="receiverSigBox">
+                <div class="sig-line">Receiver's Signature & Stamp</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            const dataStr = localStorage.getItem('printChallanData');
+            if (!dataStr) {
+                alert("No challan data found.");
+                return;
+            }
+
+            try {
+                const data = JSON.parse(dataStr);
+                
+                document.getElementById('docDate').textContent = new Date().toLocaleDateString();
+                
+                document.getElementById('cName').textContent = data.clientName || '-';
+                document.getElementById('cAddress').textContent = data.address || '-';
+                document.getElementById('cContact').textContent = data.contactNumber || '-';
+                document.getElementById('cSubject').textContent = data.subject || '-';
+
+                if (data.docType === 'completion') {
+                    document.getElementById('docMainTitle').textContent = "Completion Certificate";
+                    document.getElementById('lblDocRef').textContent = "Certificate Ref No:";
+                    document.getElementById('completionStatement').style.display = 'block';
+                    document.getElementById('compSubjName').textContent = data.subject || 'the project';
+                    document.getElementById('receiverSigBox').style.display = 'none';
+                } else {
+                    document.getElementById('docMainTitle').textContent = "Delivery Challan";
+                    document.getElementById('lblDocRef').textContent = "Challan Ref No:";
+                    document.getElementById('receiverSigBox').style.display = 'block';
+                }
+
+                document.getElementById('dDocRef').textContent = data.docRef || '-';
+                document.getElementById('dQuoteRef').textContent = data.quoteRef || '-';
+                
+                if (data.woNumber) {
+                    document.getElementById('woRow').style.display = 'flex';
+                    document.getElementById('dWoRef').textContent = data.woNumber;
+                }
+                if (data.woDate) {
+                    document.getElementById('woDateRow').style.display = 'flex';
+                    document.getElementById('dWoDate').textContent = data.woDate;
+                }
+                
+                if (!data.deliveryPerson) {
+                    document.getElementById('delivPersonRow').style.display = 'none';
+                } else {
+                    document.getElementById('dPerson').textContent = data.deliveryPerson;
+                }
+                
+                document.getElementById('dTime').textContent = data.deliveryDateTime || '-';
+
+                const tbody = document.getElementById('itemsTableBody');
+                if (data.items && data.items.length > 0) {
+                    data.items.forEach((item, index) => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${index + 1}</td>
+                            <td class="item-detail">${item.detail}</td>
+                            <td>${item.unit}</td>
+                            <td>${item.totalQty}</td>
+                            <td style="font-weight: bold;">${item.deliveredQty}</td>
+                            <td>${item.pendingQty}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="6">No items specified.</td></tr>';
+                }
+
+                // Automatically open print dialog
+                setTimeout(() => {
+                    window.print();
+                }, 500);
+
+            } catch (e) {
+                console.error(e);
+                alert("Error loading challan data.");
+            }
+        };
+    </script>
+</body>
+</html>

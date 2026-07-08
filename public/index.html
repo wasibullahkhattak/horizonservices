@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { 
+            document.documentElement.classList.add('public-view');
+        } else if (role === 'Investor') { 
+            window.location.href = '/investor-dashboard.html'; 
+        }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horizon Goods & Services LLP</title>
+    <meta name="description" content="Premium goods and unparalleled services tailored for excellence by Horizon Goods & Services LLP.">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .public-view .sidebar { display: none !important; }
+        .public-view .main-content { margin-left: 0 !important; width: 100% !important; }
+        .public-view #erp { display: none !important; }
+        .public-view .sidebar-toggle-btn { display: none !important; }
+        .public-view .auth-links .login-link { display: inline-block !important; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 15px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-5px); }
+        .stat-card h4 {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .stat-card .value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+        .chart-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 15px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+        }
+        .chart-card h3 { margin-bottom: 1.5rem; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html" class="active">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content">
+    <header id="home" class="hero">
+        <div class="hero-content">
+            <h1>Horizon Goods & Services LLP</h1>
+            <p>Elevating Your World with premium goods and unparalleled services tailored for excellence.</p>
+            <a href="#contact" class="cta-button">Get in Touch</a>
+        </div>
+        <div class="hero-bg"></div>
+    </header>
+
+    <section id="services" class="services">
+        <h2>Our Services</h2>
+        <div class="service-grid">
+            <div class="service-card">
+                <div class="icon">📦</div>
+                <h3>Premium Goods</h3>
+                <p>Curated selection of high-quality products sourced globally to meet your highest expectations.</p>
+            </div>
+            <div class="service-card">
+                <div class="icon">🛠️</div>
+                <h3>Expert Services</h3>
+                <p>Professional solutions delivered with precision, care, and an unwavering commitment to quality.</p>
+            </div>
+            <div class="service-card">
+                <div class="icon">🤝</div>
+                <h3>Consulting</h3>
+                <p>Strategic guidance to help you navigate your business challenges and achieve sustainable growth.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="about">
+        <h2>Leadership & Team</h2>
+        <div class="team-grid">
+            <div class="team-card owner">
+                <div class="avatar">FM</div>
+                <h3>Lt Cdr Faizan Madad</h3>
+                <p class="role">Owner & Founder</p>
+            </div>
+            <div class="team-card owner">
+                <div class="avatar">SK</div>
+                <h3>Muhammad Saood Khattak</h3>
+                <p class="role">Owner & Founder</p>
+            </div>
+            <div class="team-card employee">
+                <div class="avatar">AK</div>
+                <h3>Muhammad Asad Khattak</h3>
+                <p class="role">Lead Professional</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" class="contact">
+        <h2>Let's Connect</h2>
+        <div style="text-align: center; margin-bottom: 3rem;">
+            <p style="font-size: 1.1rem; color: var(--text-muted);">Reach us directly via WhatsApp or Phone:</p>
+            <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 1.3rem; font-weight: 600;">
+                <p>M.Asad Khattak: <a href="https://wa.me/923156070718" style="color: var(--primary); text-decoration: none;">0315-6070718</a></p>
+                <p>Faizan Madad: <a href="https://wa.me/923432137017" style="color: var(--primary); text-decoration: none;">0343-2137017</a></p>
+            </div>
+        </div>
+        <form class="contact-form" id="whatsappForm">
+            <div class="input-group">
+                <input type="text" id="waName" placeholder="Your Name" required>
+                <select id="waNumber" required style="flex: 1; padding: 1rem 1.5rem; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; color: var(--text-main); font-size: 1rem; outline: none; cursor: pointer;">
+                    <option value="923156070718" style="color: #000;">Message M.Asad Khattak (0315-6070718)</option>
+                    <option value="923432137017" style="color: #000;">Message Faizan Madad (0343-2137017)</option>
+                </select>
+            </div>
+            <textarea id="waMessage" placeholder="Your Message" rows="5" required></textarea>
+            <button type="submit" class="submit-button" style="background: #25D366; color: white;">Send via WhatsApp</button>
+        </form>
+
+        <script>
+            document.getElementById('whatsappForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const name = document.getElementById('waName').value;
+                const number = document.getElementById('waNumber').value;
+                const message = document.getElementById('waMessage').value;
+                
+                const text = `Hello, my name is ${name}.%0A%0A${encodeURIComponent(message)}`;
+                const whatsappUrl = `https://wa.me/${number}?text=${text}`;
+                
+                window.open(whatsappUrl, '_blank');
+            });
+        </script>
+    </section>
+
+    <section id="erp" class="services" style="margin-top: 2rem;">
+        <h2>Financial & ERP Overview</h2>
+        
+        <div id="erpUnlocked" style="display: block;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <h3 style="margin: 0;">Live Dashboard</h3>
+                <div>
+                    <a href="/admin-portal.html" class="cta-button" style="padding: 0.5rem 1.5rem; font-size: 0.9rem; margin-right: 0.5rem;">Data Entry</a>
+                    <a href="/quotations.html" class="cta-button" style="padding: 0.5rem 1.5rem; font-size: 0.9rem; margin-right: 0.5rem; background: var(--secondary);">Quotations Generator</a>
+                    <a href="/earnest-money.html" class="cta-button" style="padding: 0.5rem 1.5rem; font-size: 0.9rem; background: #f59e0b;">Earnest Money / Bank Guarantee</a>
+                </div>
+            </div>
+            
+            <div class="stats-grid" id="statsGrid">
+                <!-- Stats injected via JS -->
+            </div>
+            
+            <div class="charts-grid" style="margin-top: 3rem;">
+                <div class="chart-card">
+                    <h3>Revenue vs Expenses</h3>
+                    <canvas id="financeChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Tax Summary Breakdown</h3>
+                    <canvas id="taxChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 Horizon Goods & Services LLP. All rights reserved.</p>
+    </footer>
+    </div>
+
+    <script src="supabase-config.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = getCurrentUser();
+            if (!user) return;
+            
+            try {
+                const [projects, projectExpenses, companyExpenses, quotationsRaw, invoices, taxes, earnestMoney] = await Promise.all([
+                    db.select('projects', '*'),
+                    db.rawGet('expenses', 'select=*&type=eq.project'),
+                    db.rawGet('expenses', 'select=*&type=eq.company'),
+                    db.select('quotations', '*'),
+                    db.select('invoices', '*'),
+                    db.select('taxes', '*'),
+                    db.select('earnest_money', '*')
+                ]);
+
+                const total_projects = projects.filter(p => p.status === 'approved').length;
+                const active_projects = projects.filter(p => p.status === 'active').length;
+                const total_revenue = projects.filter(p => ['approved','active','completed'].includes(p.status))
+                    .reduce((sum, p) => sum + (parseFloat(p.revenue) || 0), 0);
+                const project_exp = projectExpenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+                const company_exp = companyExpenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+                
+                let pending_quotations = 0;
+                quotationsRaw.forEach(q => {
+                    try {
+                        const d = typeof q.data === 'string' ? JSON.parse(q.data) : q.data;
+                        if (d && d.status === 'pending') pending_quotations++;
+                    } catch(e) {}
+                });
+
+                const pending_invoices = invoices.filter(i => i.status === 'pending').length;
+                const income_tax = taxes.filter(t => t.type === 'Income Tax').reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+                const gst = taxes.filter(t => t.type === 'GST').reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+                const srb = taxes.filter(t => t.type === 'SRB').reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+                const withholding = taxes.filter(t => t.type === 'Withholding').reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+                const earnest_total = earnestMoney.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+                const cash_balance = total_revenue - project_exp - company_exp;
+
+                const data = { total_projects, active_projects, total_revenue, project_expenses: project_exp, company_expenses: company_exp, pending_invoices, pending_quotations, earnest_money: earnest_total, cash_balance, tax_summary: { income_tax, gst, srb, withholding } };
+
+                const grid = document.getElementById('statsGrid');
+                grid.innerHTML = `
+                    <div class="stat-card"><h4>Total Projects</h4><div class="value">${data.total_projects}</div></div>
+                    <div class="stat-card"><h4>Active Projects</h4><div class="value">${data.active_projects}</div></div>
+                    <div class="stat-card"><h4>Total Revenue</h4><div class="value">PKR ${(data.total_revenue/1000).toFixed(0)}k</div></div>
+                    <div class="stat-card"><h4>Profit/Loss</h4><div class="value" style="color: ${data.total_revenue - data.project_expenses > 0 ? '#10b981' : '#ef4444'}">PKR ${((data.total_revenue - data.project_expenses)/1000).toFixed(0)}k</div></div>
+                    <div class="stat-card"><h4>Cash Balance</h4><div class="value">PKR ${(data.cash_balance/1000).toFixed(0)}k</div></div>
+                    <div class="stat-card"><h4>Pending Invoices</h4><div class="value">${data.pending_invoices}</div></div>
+                    <div class="stat-card"><h4>Earnest Money</h4><div class="value">PKR ${(data.earnest_money/1000).toFixed(0)}k</div></div>
+                    <div class="stat-card"><h4>Pending Quotations</h4><div class="value">${data.pending_quotations}</div></div>
+                `;
+
+                const ctxFinance = document.getElementById('financeChart').getContext('2d');
+                new Chart(ctxFinance, {
+                    type: 'bar',
+                    data: { labels: ['Revenue', 'Project Exp', 'Company Exp'], datasets: [{ label: 'Amount (PKR)', data: [data.total_revenue, data.project_expenses, data.company_expenses], backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b'], borderWidth: 0, borderRadius: 5 }] },
+                    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8' } } } }
+                });
+
+                const ctxTax = document.getElementById('taxChart').getContext('2d');
+                new Chart(ctxTax, {
+                    type: 'doughnut',
+                    data: { labels: ['Income Tax', 'GST', 'SRB', 'Withholding'], datasets: [{ data: [data.tax_summary.income_tax, data.tax_summary.gst, data.tax_summary.srb, data.tax_summary.withholding], backgroundColor: ['#8b5cf6', '#3b82f6', '#10b981', '#f43f5e'], borderWidth: 0 }] },
+                    options: { responsive: true, plugins: { legend: { position: 'right', labels: { color: '#94a3b8' } } } }
+                });
+
+                const loginLink = document.querySelector('.login-link');
+                if (loginLink) {
+                    loginLink.textContent = 'Logout';
+                    loginLink.href = '#';
+                    loginLink.addEventListener('click', (e) => { e.preventDefault(); logout(); });
+                }
+            } catch(err) {
+                console.error('Dashboard error:', err);
+            }
+        });
+    </script>
+
+    <script>
+    // Hide Admin Portal link for non-admin roles
+    (function() {
+        var role = localStorage.getItem('role');
+        if (role !== 'Admin' && role !== 'Managing Director') {
+            document.addEventListener('DOMContentLoaded', function() {
+                var links = document.querySelectorAll('.nav-links a');
+                links.forEach(function(a) {
+                    if (a.href.indexOf('admin-portal') !== -1 || a.href.indexOf('partners-dashboard') !== -1) {
+                        a.style.display = 'none';
+                    }
+                });
+            });
+        }
+    })();
+    </script>
+</body>
+</html>

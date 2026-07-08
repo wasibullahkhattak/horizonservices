@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Return Report - Horizon Goods</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .report-section {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .summary-card {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .summary-card .label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+        .summary-card .value {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        .expense-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px dashed rgba(255,255,255,0.05);
+        }
+        .expense-row:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html" class="active">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" id="logoutBtn" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Logout</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div>
+                <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Report for Tax Return</h2>
+                <p style="color: var(--text-muted);">Consolidated breakdown of IT Taxes and Company Expenses.</p>
+            </div>
+            <div>
+                <button class="action-btn" onclick="window.print()" style="padding: 0.6rem 1.2rem;">🖨️ Print Report</button>
+            </div>
+        </div>
+
+        <div id="yearlySummaryContainer" style="margin-bottom: 3rem;">
+            <!-- Injected by JS -->
+        </div>
+
+        <div id="monthlyReportsContainer">
+            <p style="text-align: center; color: var(--text-muted);">Loading tax reports...</p>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+
+        const CATEGORIES = [
+            "Salaries & Wages",
+            "Office Rent",
+            "Electricity Bills",
+            "Internet & Telephone",
+            "Fuel & Transportation",
+            "Vehicle Maintenance",
+            "Office Supplies & Stationery",
+            "Printing & Photocopying",
+            "Marketing & Advertising",
+            "Legal & Professional Fees",
+            "Bank Charges",
+            "Software & License Fees",
+            "Security Expenses",
+            "Cleaning & Maintenance",
+            "Travel & Accommodation",
+            "Entertainment & Refreshments",
+            "Food",
+            "Training & Development",
+            "Depreciation Expense",
+            "Repair & Maintenance",
+            "Miscellaneous Expenses"
+        ];
+
+        let allExpenses = [];
+        let allInvoices = [];
+
+        async function init() {
+            try {
+                const [expRes, invRes] = await Promise.all([
+                    fetch('/api/expenses', { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch('/api/invoices', { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+                allExpenses = await expRes.json();
+                allInvoices = await invRes.json();
+                processData();
+            } catch (e) {
+                console.error("Failed to load data", e);
+                document.getElementById('monthlyReportsContainer').innerHTML = '<p style="color: red;">Failed to load report data.</p>';
+            }
+        }
+
+        function getCalculatedTax(inv, type) {
+            const data = inv.data;
+            const gTotal = parseFloat(data.grandTotal || 0);
+            if (type === 'IT15') return gTotal - (gTotal / 1.15);
+            if (type === 'IT5') return gTotal - (gTotal / 1.055);
+            return 0;
+        }
+
+        function processData() {
+            const dataByYear = {};
+
+            // Helper to get year/month objects
+            function getGroup(yearStr, monthStr) {
+                if (!dataByYear[yearStr]) {
+                    dataByYear[yearStr] = {
+                        year: yearStr,
+                        totalExpenses: 0,
+                        totalItTax: 0,
+                        months: {}
+                    };
+                }
+                if (!dataByYear[yearStr].months[monthStr]) {
+                    dataByYear[yearStr].months[monthStr] = {
+                        month: monthStr,
+                        year: yearStr,
+                        expenses: {},
+                        totalExpense: 0,
+                        itInvoices: [],
+                        totalItTax: 0
+                    };
+                    CATEGORIES.forEach(c => dataByYear[yearStr].months[monthStr].expenses[c] = 0);
+                }
+                return dataByYear[yearStr].months[monthStr];
+            }
+
+            // 1. Process Expenses
+            allExpenses.forEach(exp => {
+                const data = exp.data || {};
+                const dStr = data.date || exp.created_at;
+                const d = new Date(dStr);
+                if (isNaN(d.getTime())) return;
+                
+                const year = d.getFullYear().toString();
+                const month = (d.getMonth() + 1).toString();
+                const amt = parseFloat(exp.amount || 0);
+                let cat = data.category;
+                let mappedCat = cat;
+
+                if (data.project_ref && data.project_ref !== 'COMPANY_OVERHEAD') {
+                    if (cat === 'Food') mappedCat = 'Food';
+                    else if (cat === 'Fuel' || cat === 'Transportation' || cat === 'Travel & Logistics') mappedCat = 'Fuel & Transportation';
+                    else if (cat === 'Miscellaneous Charges' || cat === 'Miscellaneous') mappedCat = 'Miscellaneous Expenses';
+                    else return; // Ignore others
+                }
+
+                const group = getGroup(year, month);
+                
+                if (group.expenses.hasOwnProperty(mappedCat)) {
+                    group.expenses[mappedCat] += amt;
+                    group.totalExpense += amt;
+                    dataByYear[year].totalExpenses += amt;
+                } else if (mappedCat) {
+                    group.expenses["Miscellaneous Expenses"] += amt;
+                    group.totalExpense += amt;
+                    dataByYear[year].totalExpenses += amt;
+                }
+            });
+
+            // 2. Process IT Taxes
+            allInvoices.forEach(inv => {
+                const data = inv.data || {};
+                const taxes = data.taxes || {};
+                
+                if (inv.type === 'Normal' && (taxes.it15 || taxes.it5)) {
+                    const dStr = data.invoiceDate || inv.created_at;
+                    const d = new Date(dStr);
+                    if (isNaN(d.getTime())) return;
+
+                    const year = d.getFullYear().toString();
+                    const month = (d.getMonth() + 1).toString();
+                    const group = getGroup(year, month);
+
+                    let typeLabel = '';
+                    if (taxes.it15) typeLabel = 'IT 15%';
+                    if (taxes.it5) typeLabel = 'IT 5.5%';
+
+                    const wht = parseFloat(data.wht_amount || 0);
+                    
+                    group.itInvoices.push({
+                        ref: data.invoiceRef || '-',
+                        date: dStr,
+                        client: data.clientName || '-',
+                        type: typeLabel,
+                        psid: data.psid || '-',
+                        wht: wht
+                    });
+
+                    group.totalItTax += wht;
+                    dataByYear[year].totalItTax += wht;
+                }
+            });
+
+            renderReport(dataByYear);
+        }
+
+        function renderReport(dataByYear) {
+            const yearlyContainer = document.getElementById('yearlySummaryContainer');
+            const monthlyContainer = document.getElementById('monthlyReportsContainer');
+            yearlyContainer.innerHTML = '';
+            monthlyContainer.innerHTML = '';
+
+            const years = Object.keys(dataByYear).sort((a,b) => b - a);
+
+            if (years.length === 0) {
+                monthlyContainer.innerHTML = '<p style="text-align: center; color: var(--text-muted);">No data available for the report.</p>';
+                return;
+            }
+
+            years.forEach(year => {
+                const yearData = dataByYear[year];
+
+                // Render Yearly Summary Card
+                const yearSummary = document.createElement('div');
+                yearSummary.innerHTML = `
+                    <h3 style="margin-bottom: 1rem; color: var(--primary);">Yearly Total: ${year}</h3>
+                    <div class="summary-cards">
+                        <div class="summary-card">
+                            <div class="label">Total Company Expenses</div>
+                            <div class="value" style="color: #ef4444;">PKR ${yearData.totalExpenses.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="label">Total IT Tax Withheld</div>
+                            <div class="value" style="color: #10b981;">PKR ${yearData.totalItTax.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                        </div>
+                    </div>
+                `;
+                yearlyContainer.appendChild(yearSummary);
+
+                // Render Monthly Sections for this year
+                const months = Object.keys(yearData.months).sort((a,b) => b - a);
+                months.forEach(month => {
+                    const monthData = yearData.months[month];
+                    const monthName = new Date(2000, parseInt(month) - 1, 1).toLocaleString('default', { month: 'long' });
+
+                    const monthSection = document.createElement('div');
+                    monthSection.className = 'report-section';
+
+                    let expensesHtml = '';
+                    CATEGORIES.forEach(cat => {
+                        const amt = monthData.expenses[cat];
+                        if (amt > 0) {
+                            expensesHtml += `
+                                <div class="expense-row">
+                                    <span>${cat}</span>
+                                    <span style="font-family: monospace;">${amt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                </div>
+                            `;
+                        }
+                    });
+
+                    if (expensesHtml === '') expensesHtml = '<p style="color: var(--text-muted); font-size: 0.9rem;">No expenses logged for this month.</p>';
+
+                    let taxesHtml = '';
+                    if (monthData.itInvoices.length === 0) {
+                        taxesHtml = '<tr><td colspan="5" style="text-align: center; padding: 1rem; color: var(--text-muted);">No IT Tax records for this month.</td></tr>';
+                    } else {
+                        monthData.itInvoices.forEach(inv => {
+                            taxesHtml += `
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <td style="padding: 0.75rem;">${inv.ref}</td>
+                                    <td style="padding: 0.75rem;">${inv.client}</td>
+                                    <td style="padding: 0.75rem;">${inv.type}</td>
+                                    <td style="padding: 0.75rem; color: #3b82f6; font-family: monospace;">${inv.psid}</td>
+                                    <td style="padding: 0.75rem; text-align: right; color: #10b981; font-family: monospace;">${inv.wht.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                                </tr>
+                            `;
+                        });
+                    }
+
+                    monthSection.innerHTML = `
+                        <div class="report-header">
+                            <h3 style="margin: 0;">${monthName} ${year}</h3>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 2rem;">
+                            <!-- Expenses Breakdown -->
+                            <div>
+                                <h4 style="margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem;">Expenses Summary</h4>
+                                <div style="margin-bottom: 1rem;">
+                                    ${expensesHtml}
+                                </div>
+                                <div style="display: flex; justify-content: space-between; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.2); font-weight: bold;">
+                                    <span>Total Month Expenses</span>
+                                    <span style="color: #ef4444;">PKR ${monthData.totalExpense.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                </div>
+                            </div>
+
+                            <!-- Taxes Breakdown -->
+                            <div>
+                                <h4 style="margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem;">IT Taxes Withheld (PSID Records)</h4>
+                                <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                                    <thead>
+                                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left;">
+                                            <th style="padding: 0.5rem;">Inv Ref</th>
+                                            <th style="padding: 0.5rem;">Client</th>
+                                            <th style="padding: 0.5rem;">Tax Type</th>
+                                            <th style="padding: 0.5rem;">PSID</th>
+                                            <th style="padding: 0.5rem; text-align: right;">Withheld Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${taxesHtml}
+                                    </tbody>
+                                </table>
+                                <div style="display: flex; justify-content: space-between; padding-top: 1rem; margin-top: 1rem; border-top: 1px solid rgba(255,255,255,0.2); font-weight: bold;">
+                                    <span>Total Month IT Withheld</span>
+                                    <span style="color: #10b981;">PKR ${monthData.totalItTax.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    monthlyContainer.appendChild(monthSection);
+                });
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>

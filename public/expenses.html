@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project & Expenses - Horizon Goods</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        /* Modal Styles */
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: white; 
+            color: black;
+            border: 1px solid #ccc;
+            padding: 2rem; border-radius: 12px; width: 90%; max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content h3, .modal-content label {
+            color: black !important;
+            font-weight: bold;
+        }
+        .modal-content input, .modal-content select {
+            background-color: white !important;
+            color: black !important;
+            border: 1px solid #aaa !important;
+            margin-bottom: 1.5rem;
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 6px;
+        }
+        .modal-content .action-btn {
+            color: #333 !important;
+        }
+        .modal-table {
+            width: 100%; text-align: left; border-collapse: collapse; margin-top: 1rem;
+        }
+        .modal-table th, .modal-table td {
+            color: black; border-bottom: 1px solid #eee; padding: 0.8rem;
+        }
+        .modal-table th { background: #f9fafb; }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html" class="active">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div style="margin-bottom: 3rem; text-align: center;">
+            <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Project & Expenses Tracker</h2>
+            <p style="color: var(--text-muted);">Log and manage expenses against your approved projects.</p>
+        </div>
+
+        <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+            <h3>Approved Projects Directory</h3>
+            <table class="data-table" style="width: 100%; text-align: left; margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>Ref No.</th>
+                        <th>Client</th>
+                        <th>Subject</th>
+                        <th>Total Amount</th>
+                        <th>Total Expenses</th>
+                        <th>Date & Time Logged</th>
+                        <th>Earnest Money Status</th>
+                        <th>Added By</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="projectsList">
+                    <!-- Injected by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add/Edit Expense Modal -->
+    <div id="addExpenseModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <h3 id="expenseFormTitle" style="margin-bottom: 1.5rem;">➕ Log Project Expense</h3>
+            <form id="expenseForm">
+                <input type="hidden" id="editExpenseId">
+                <input type="hidden" id="modalProjectRef">
+                <input type="hidden" id="modalProjectSubject">
+                
+                <p style="background: #f3f4f6; padding: 1rem; border-radius: 8px; border-left: 4px solid var(--primary); margin-bottom: 1.5rem;" id="modalProjectInfo"></p>
+
+                <label>Expense Category</label>
+                <select id="categorySelect" required>
+                    <option value="Fuel">Fuel</option>
+                    <option value="Labor Charges">Labor Charges</option>
+                    <option value="Material Charges">Material Charges</option>
+                    <option value="Miscellaneous Charges">Miscellaneous Charges</option>
+                    <option value="Food">Food</option>
+                    <option value="Transportation">Transportation</option>
+                </select>
+
+                <label>Date of Expense</label>
+                <input type="date" id="expenseDate" required>
+                
+                <label>Amount (PKR)</label>
+                <input type="number" step="0.01" id="expenseAmount" required placeholder="0.00">
+
+                <label>Description (Optional)</label>
+                <input type="text" id="expenseDesc" placeholder="e.g. Flight to Lahore">
+                
+                <div style="text-align: right; margin-top: 1rem;">
+                    <button type="button" class="action-btn" style="margin-right: 1rem; border: none; background: transparent; font-weight: bold; cursor: pointer;" onclick="closeModals()">Cancel</button>
+                    <button type="submit" class="cta-button" style="padding: 0.6rem 1.5rem;">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Expenses Modal -->
+    <div id="viewExpensesModal" class="modal">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 id="viewModalTitle">👀 Project Expenses</h3>
+                <button onclick="closeModals()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #555;">&times;</button>
+            </div>
+            
+            <table class="modal-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Amount (PKR)</th>
+                        <th>Added By</th>
+                        <th>System Log Time</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="modalExpenseList">
+                    <!-- Injected by JS -->
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" style="text-align: right; font-weight: bold;">Total:</td>
+                        <td id="modalTotalExpenses" style="font-weight: bold; color: #ef4444;" colspan="3">PKR 0.00</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                if(e) e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+let allExpenses = [];
+
+        function closeModals() {
+            document.getElementById('addExpenseModal').style.display = 'none';
+            document.getElementById('viewExpensesModal').style.display = 'none';
+        }
+
+        async function initDashboard() {
+            await loadAllExpenses();
+            await loadProjects();
+        }
+
+        async function loadProjects() {
+            const [qRes, emRes] = await Promise.all([
+                fetch('/api/quotations', { headers: { 'Authorization': `Bearer ${token}` } }),
+                fetch('/api/earnest-money', { headers: { 'Authorization': `Bearer ${token}` } })
+            ]);
+
+            const records = await qRes.json();
+            const emRecords = await emRes.json();
+
+            const pList = document.getElementById('projectsList');
+            pList.innerHTML = '';
+            const valid = records.filter(r => r.data && r.data.status === 'Approved');
+
+            if (valid.length === 0) {
+                pList.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No Active Projects found.</td></tr>';
+            }
+
+            valid.forEach(q => {
+                const data = q.data || {};
+                
+                const em = emRecords.find(e => e.quotation_ref === data.refNumber);
+                let emStatus = 'Not Required';
+                let emColor = '#94a3b8';
+                if (em) {
+                    emStatus = em.status;
+                    if (emStatus === 'Deposited') emColor = '#10b981';
+                    if (emStatus === 'Skipped' || emStatus === 'Forfeited') emColor = '#ef4444';
+                    if (emStatus === 'Pending Deposit') emColor = '#f59e0b';
+                }
+
+                const projExpenses = allExpenses.filter(e => e.data && e.data.project_ref === data.refNumber);
+                const totalExp = projExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+
+                const user = q.created_by || 'Unknown';
+                const safeRef = (data.refNumber || '').replace(/'/g, "\\'");
+                const safeSub = (data.subject || '').replace(/'/g, "\\'");
+                
+                let actionHtml = `
+                    <button class="action-btn" style="background: rgba(255,255,255,0.1); padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.8rem; margin-right: 0.5rem;" onclick="openAddModal('${safeRef}', '${safeSub}')">➕ Add Expense</button>
+                    <button class="action-btn" style="background: rgba(255,255,255,0.1); padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.8rem;" onclick="openViewModal('${safeRef}', '${safeSub}')">👀 View</button>
+                `;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-family: monospace; color: var(--primary); font-weight: bold;">${data.refNumber || '-'}</td>
+                    <td>${data.clientName || '-'}</td>
+                    <td style="font-weight: bold; color: white;">${data.subject || '-'}</td>
+                    <td style="font-weight: bold; color: #10b981;">PKR ${(data.grandTotal || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td style="font-weight: bold; color: #ef4444;">PKR ${totalExp.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td style="color: var(--text-muted); font-size: 0.85rem;">${q.created_at ? new Date(q.created_at).toLocaleString() : '-'}</td>
+                    <td><span style="border: 1px solid ${emColor}; color: ${emColor}; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.8rem; font-weight: bold;">${emStatus}</span></td>
+                    <td><span style="background: rgba(255,255,255,0.1); padding: 0.2rem 0.6rem; border-radius: 10px; font-size: 0.8rem;">👤 ${user}</span></td>
+                    <td style="text-align: right;">
+                        ${actionHtml}
+                    </td>
+                `;
+                pList.appendChild(tr);
+            });
+        }
+
+        async function loadAllExpenses() {
+            const res = await fetch('/api/expenses', { headers: { 'Authorization': `Bearer ${token}` } });
+            allExpenses = await res.json();
+        }
+
+        function openAddModal(refNumber, subject) {
+            document.getElementById('expenseFormTitle').innerText = '➕ Log Project Expense';
+            document.getElementById('editExpenseId').value = '';
+            document.getElementById('modalProjectRef').value = refNumber;
+            document.getElementById('modalProjectSubject').value = subject;
+            document.getElementById('modalProjectInfo').innerHTML = `<b>Project:</b> ${subject} <br><span style="color:#555; font-family:monospace; font-size:0.9rem;">${refNumber}</span>`;
+            document.getElementById('expenseDate').valueAsDate = new Date();
+            document.getElementById('expenseAmount').value = '';
+            document.getElementById('expenseDesc').value = '';
+            
+            document.getElementById('addExpenseModal').style.display = 'flex';
+        }
+
+        function openEditModal(expenseId) {
+            const exp = allExpenses.find(e => e.id === expenseId);
+            if (!exp) return;
+            
+            document.getElementById('expenseFormTitle').innerText = '✏️ Edit Project Expense';
+            document.getElementById('editExpenseId').value = exp.id;
+            document.getElementById('modalProjectRef').value = exp.data.project_ref;
+            document.getElementById('modalProjectSubject').value = exp.data.project_subject;
+            document.getElementById('modalProjectInfo').innerHTML = `<b>Project:</b> ${exp.data.project_subject} <br><span style="color:#555; font-family:monospace; font-size:0.9rem;">${exp.data.project_ref}</span>`;
+            
+            document.getElementById('categorySelect').value = exp.data.category || 'Fuel';
+            document.getElementById('expenseDate').value = exp.data.date || '';
+            document.getElementById('expenseAmount').value = exp.amount || '';
+            document.getElementById('expenseDesc').value = exp.data.description || '';
+            
+            document.getElementById('addExpenseModal').style.display = 'flex';
+            document.getElementById('viewExpensesModal').style.display = 'none';
+        }
+
+        function openViewModal(refNumber, subject) {
+            document.getElementById('viewModalTitle').innerHTML = `👀 Expenses: <b>${subject}</b>`;
+            
+            const tbody = document.getElementById('modalExpenseList');
+            tbody.innerHTML = '';
+            
+            const projExpenses = allExpenses.filter(e => e.data && e.data.project_ref === refNumber);
+            let total = 0;
+
+            if(projExpenses.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 2rem; color: #666;">No expenses logged for this project.</td></tr>';
+            } else {
+                projExpenses.forEach(r => {
+                    const amount = r.amount || 0;
+                    total += amount;
+                    
+                    const cat = r.data.category || '-';
+                    const desc = r.data.description || '-';
+                    const date = r.data.date || '-';
+                    const user = r.created_by || 'Unknown';
+                    const sysTime = r.created_at ? new Date(r.created_at).toLocaleString() : '-';
+                    
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-family: monospace; color: #555; font-size: 0.9rem;">${date}</td>
+                        <td><span style="border: 1px solid #2563eb; color: #2563eb; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">${cat}</span></td>
+                        <td style="font-size: 0.9rem;">${desc}</td>
+                        <td style="font-weight: bold; color: #ef4444;">PKR ${amount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td><span style="background: #f3f4f6; padding: 0.2rem 0.6rem; border-radius: 10px; font-size: 0.8rem;">👤 ${user}</span></td>
+                        <td style="font-family: monospace; font-size: 0.8rem; color: #888;">${sysTime}</td>
+                        <td style="text-align: right;">
+                            <button onclick="openEditModal(${r.id})" title="Edit" style="border:none; background:transparent; cursor:pointer; color: #3b82f6; margin-right: 0.5rem;">✏️</button>
+                            <button onclick="deleteExpense(${r.id}, '${refNumber}', '${subject}')" title="Delete" style="border:none; background:transparent; cursor:pointer; color: #ef4444;">🗑️</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            
+            document.getElementById('modalTotalExpenses').textContent = `PKR ${total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('viewExpensesModal').style.display = 'flex';
+        }
+
+        document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const payload = {
+                project_ref: document.getElementById('modalProjectRef').value,
+                project_subject: document.getElementById('modalProjectSubject').value,
+                category: document.getElementById('categorySelect').value,
+                date: document.getElementById('expenseDate').value,
+                description: document.getElementById('expenseDesc').value,
+                amount: parseFloat(document.getElementById('expenseAmount').value)
+            };
+            
+            const editId = document.getElementById('editExpenseId').value;
+            
+            if (editId) {
+                await fetch(`/api/expenses/${editId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+            } else {
+                await fetch('/api/expenses', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+            }
+            
+            closeModals();
+            await loadAllExpenses();
+            loadProjects();
+            
+            if (editId) {
+                openViewModal(payload.project_ref, payload.project_subject);
+            }
+            
+            alert(editId ? "Expense Updated!" : "Expense Saved!");
+        });
+
+        async function deleteExpense(id, refNumber, subject) {
+            if(confirm('Are you sure you want to delete this expense?')) {
+                await fetch(`/api/expenses/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                await loadAllExpenses();
+                loadProjects();
+                openViewModal(refNumber, subject);
+            }
+        }
+
+        initDashboard();
+    </script>
+
+    <script>
+    // Hide Admin Portal link for non-admin roles
+    (function() {
+        var role = localStorage.getItem('role');
+        if (role !== 'Admin' && role !== 'Managing Director') {
+            document.addEventListener('DOMContentLoaded', function() {
+                var links = document.querySelectorAll('.nav-links a');
+                links.forEach(function(a) {
+                    if (a.href.indexOf('admin-portal') !== -1 || a.href.indexOf('partners-dashboard') !== -1) {
+                        a.style.display = 'none';
+                    }
+                });
+            });
+        }
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Orders - Horizon Goods</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        .form-container {
+            padding: 4rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 0 auto 2rem auto;
+            width: 100%;
+            max-width: 1200px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        .data-table th, .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--card-border);
+            text-align: left;
+        }
+        .data-table th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            color: var(--primary);
+        }
+        input, select {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+        }
+        select option {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html" class="active">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+        </nav>
+    </div>
+
+    <nav class="top-nav">
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+        </div>
+    </nav>
+
+    <div class="main-content portal-container">
+        <div style="text-align: center; margin-bottom: 3rem;">
+            <h2 style="font-size: 2.5rem; margin-bottom: 0.5rem;">Work Orders & Purchase Orders</h2>
+            <p style="color: var(--text-muted);">Manage and track approved Work Orders received against Quotations.</p>
+        </div>
+
+        <div class="card" style="text-align: center;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; gap: 1rem;">
+                <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <label style="color: var(--text-muted); font-size: 0.9rem; white-space: nowrap;">Filter Month:</label>
+                        <input type="month" id="monthFilter" style="width: auto; padding: 0.5rem 1rem;" onchange="renderTable()">
+                    </div>
+                    <input type="text" id="searchWO" placeholder="Search WO/PO..." style="width: 250px; padding: 0.6rem 1rem;" onkeyup="filterTable('searchWO', 'woTableBody')">
+                </div>
+                <button class="cta-button" onclick="openAddModal()">+ Add WO / PO</button>
+            </div>
+
+            <div style="width: 100%; overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>WO / PO Ref</th>
+                            <th>Received Date</th>
+                            <th>Quotation Ref</th>
+                            <th>Client</th>
+                            <th>Subject</th>
+                            <th>Quotation Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="woTableBody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add WO/PO Modal -->
+    <style>
+        #addModal .card {
+            background: #ffffff !important;
+            color: #000000 !important;
+        }
+        #addModal h3 {
+            color: #000000 !important;
+        }
+        #addModal label {
+            color: #333333 !important;
+        }
+        #addModal input, #addModal select {
+            background: #ffffff !important;
+            color: #000000 !important;
+            border: 1px solid #cccccc !important;
+        }
+        #addModal select[size] {
+            padding: 0.5rem;
+        }
+        #addModal select option {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+        }
+        #addModal #qDetails {
+            background: #f8f9fa !important;
+            border: 1px solid #e5e7eb !important;
+            color: #1f2937 !important;
+        }
+        #addModal .cancel-btn {
+            background: transparent !important;
+            border: 1px solid #6b7280 !important;
+            color: #374151 !important;
+        }
+        #addModal .save-btn {
+            background: #2563eb !important;
+            color: #ffffff !important;
+            border: none !important;
+        }
+    </style>
+    <div id="addModal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; z-index: 1000;">
+        <div class="card" style="max-width: 500px; margin: 0;">
+            <h3 style="margin-bottom: 1.5rem;">Log Work Order</h3>
+            <form id="woForm">
+                <div class="form-grid">
+                    <div>
+                        <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">Search and Select Quotation Reference:</label>
+                        <input type="text" id="searchQuotationDropdown" placeholder="Type to search quotations..." style="margin-bottom: 0.5rem; padding: 0.8rem 1.5rem; width: 100%; box-sizing: border-box;" onkeyup="renderDropdownOptions(this.value)">
+                        <select id="quotationSelect" required onchange="populateQuotationDetails()" size="5" style="width: 100%; box-sizing: border-box;">
+                            <option value="" disabled>-- Select Quotation --</option>
+                        </select>
+                    </div>
+                    
+                    <div id="qDetails" style="display: none; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: var(--text-muted); text-align: left;">
+                        <div><strong>Client:</strong> <span id="lblClient"></span></div>
+                        <div style="margin-top: 0.3rem;"><strong>Subject:</strong> <span id="lblSubject"></span></div>
+                        <div style="margin-top: 0.3rem;"><strong>Amount:</strong> PKR <span id="lblAmount"></span></div>
+                    </div>
+
+                    <div>
+                        <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">WO / PO Number:</label>
+                        <input type="text" id="woNumber" placeholder="e.g. PO-2026-001" required>
+                    </div>
+
+                    <div>
+                        <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">WO / PO Received Date:</label>
+                        <input type="date" id="woDate" required>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: flex-end;">
+                    <button type="button" class="cta-button cancel-btn" onclick="document.getElementById('addModal').style.display='none'">Cancel</button>
+                    <button type="submit" class="cta-button save-btn">Save WO/PO</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        let allQuotations = [];
+        let workOrders = [];
+
+        window.onload = async () => {
+            const logoutLink = document.querySelector('.login-link');
+            if (token) {
+                logoutLink.textContent = 'Logout';
+                logoutLink.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('role');
+                    localStorage.removeItem('username');
+                    window.location.href = '/login.html';
+                });
+            }
+            await fetchQuotations();
+        };
+
+        function filterTable(inputId, bodyId) {
+            const filter = document.getElementById(inputId).value.toLowerCase();
+            const trs = document.getElementById(bodyId).querySelectorAll('tr');
+            trs.forEach(tr => {
+                const text = tr.innerText.toLowerCase();
+                tr.style.display = text.includes(filter) ? '' : 'none';
+            });
+        }
+
+        async function fetchQuotations() {
+            try {
+                const res = await fetch('/api/quotations', { 
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    cache: 'no-store'
+                });
+                allQuotations = await res.json();
+                
+                workOrders = allQuotations.filter(q => {
+                    const d = q.data || {};
+                    return d.wo_number && d.wo_date;
+                });
+                
+                renderTable();
+            } catch(e) {
+                console.error("Error fetching data", e);
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('woTableBody');
+            tbody.innerHTML = '';
+            
+            const monthFilter = document.getElementById('monthFilter').value; // e.g. "2026-06"
+            
+            let filteredWO = workOrders;
+            if (monthFilter) {
+                filteredWO = workOrders.filter(q => {
+                    const d = q.data || {};
+                    return d.wo_date && d.wo_date.startsWith(monthFilter);
+                });
+            }
+
+            filteredWO.sort((a,b) => {
+                const d1 = (a.data || {}).wo_date;
+                const d2 = (b.data || {}).wo_date;
+                return new Date(d2) - new Date(d1);
+            });
+
+            filteredWO.forEach(q => {
+                const d = q.data || {};
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-weight: bold; color: var(--primary);">${d.wo_number}</td>
+                    <td>${d.wo_date}</td>
+                    <td>${d.refNumber || 'N/A'}</td>
+                    <td>${q.client_name}</td>
+                    <td>${q.subject}</td>
+                    <td style="color: #10b981; font-weight: bold;">PKR ${q.total_amount.toLocaleString()}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            if(filteredWO.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 2rem;">No Work Orders found for the selected filter.</td></tr>';
+            }
+        }
+
+        function renderDropdownOptions(filterText = '') {
+            const sel = document.getElementById('quotationSelect');
+            sel.innerHTML = '<option value="" disabled>-- Select Quotation --</option>';
+            const lowerFilter = filterText.toLowerCase();
+            
+            allQuotations.forEach(q => {
+                const d = q.data || {};
+                
+                // Show quotation ref, client, and indicate if it already has a WO
+                const ref = d.refNumber || `ID: ${q.id}`;
+                const indicator = d.wo_number ? ' (Has WO)' : '';
+                const text = `${ref} - ${q.client_name}${indicator}`;
+                
+                if (text.toLowerCase().includes(lowerFilter)) {
+                    const opt = document.createElement('option');
+                    opt.value = q.id;
+                    opt.textContent = text;
+                    sel.appendChild(opt);
+                }
+            });
+        }
+
+        function openAddModal() {
+            document.getElementById('searchQuotationDropdown').value = '';
+            renderDropdownOptions('');
+            
+            document.getElementById('woForm').reset();
+            document.getElementById('qDetails').style.display = 'none';
+            document.getElementById('addModal').style.display = 'flex';
+        }
+
+        function populateQuotationDetails() {
+            const qid = document.getElementById('quotationSelect').value;
+            const q = allQuotations.find(x => x.id == qid);
+            if(q) {
+                document.getElementById('lblClient').textContent = q.client_name;
+                document.getElementById('lblSubject').textContent = q.subject;
+                document.getElementById('lblAmount').textContent = q.total_amount.toLocaleString();
+                document.getElementById('qDetails').style.display = 'block';
+                
+                // if it already has WO info, prepopulate to allow editing
+                const d = q.data || {};
+                if(d.wo_number) document.getElementById('woNumber').value = d.wo_number;
+                else document.getElementById('woNumber').value = '';
+                
+                if(d.wo_date) document.getElementById('woDate').value = d.wo_date;
+                else document.getElementById('woDate').value = '';
+            } else {
+                document.getElementById('qDetails').style.display = 'none';
+                document.getElementById('woNumber').value = '';
+                document.getElementById('woDate').value = '';
+            }
+        }
+
+        document.getElementById('woForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const qid = document.getElementById('quotationSelect').value;
+            if(!qid) return alert('Please select a quotation.');
+
+            const payload = {
+                wo_number: document.getElementById('woNumber').value,
+                wo_date: document.getElementById('woDate').value
+            };
+
+            try {
+                const res = await fetch(`/api/quotations/${qid}/wopo`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                
+                if(res.ok) {
+                    document.getElementById('addModal').style.display = 'none';
+                    await fetchQuotations();
+                } else {
+                    const error = await res.json();
+                    alert(error.message || 'Error saving Work Order');
+                }
+            } catch(e) {
+                alert('Connection error');
+            }
+        });
+    </script>
+</body>
+</html>

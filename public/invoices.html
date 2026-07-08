@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoices - Horizon Goods</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 1rem;
+        }
+        .tab-btn {
+            background: rgba(255,255,255,0.05);
+            color: #aaa;
+            border: 1px solid transparent;
+            padding: 0.6rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        .tab-btn.active {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: white; 
+            color: black;
+            border: 1px solid #ccc;
+            padding: 2rem; border-radius: 12px; width: 90%; max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content h3, .modal-content label {
+            color: black !important;
+            font-weight: bold;
+        }
+        .modal-content input, .modal-content select {
+            background-color: white !important;
+            color: black !important;
+            border: 1px solid #aaa !important;
+            margin-bottom: 1.5rem;
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html" class="active">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div>
+                <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Invoices</h2>
+                <p style="color: var(--text-muted);">Manage and generate standard, SRB, and GST invoices.</p>
+            </div>
+            <button class="cta-button" onclick="openGenerateModal()">➕ Generate Invoice</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('IT15')">Normal IT 15%</button>
+            <button class="tab-btn" onclick="switchTab('IT5')">Normal IT 5.5%</button>
+            <button class="tab-btn" onclick="switchTab('SRB')">SRB Invoice</button>
+            <button class="tab-btn" onclick="switchTab('GST')">GST Invoice</button>
+        </div>
+
+        <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+            <h3 id="tableTitle">Normal IT 15% Invoices</h3>
+            <table class="data-table" style="width: 100%; text-align: left; margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>Invoice Ref</th>
+                        <th>Quotation Ref</th>
+                        <th>Client</th>
+                        <th>Subject</th>
+                        <th>Amount</th>
+                        <th>Date Generated</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="invoicesList">
+                    <!-- Injected by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Generate Invoice Modal -->
+    <div id="generateInvoiceModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1.5rem;">📄 Generate Invoice</h3>
+            <form id="invoiceForm">
+                
+                <label>Invoice Type</label>
+                <select id="invType" required>
+                    <option value="Normal">Normal Invoice (Auto IT 15% / 5.5%)</option>
+                    <option value="SRB">SRB Invoice</option>
+                    <option value="GST">GST Invoice</option>
+                </select>
+
+                <label>Select Approved Quotation</label>
+                <select id="invQuote" required onchange="quoteSelected()">
+                    <option value="">-- Select a Quotation --</option>
+                    <!-- Injected by JS -->
+                </select>
+                
+                <div id="quoteSummary" style="display:none; background: #f3f4f6; padding: 1rem; border-radius: 8px; border-left: 4px solid #3b82f6; margin-bottom: 1.5rem; font-size: 0.9rem;"></div>
+
+                <div style="display: flex; gap: 1rem;">
+                    <div style="flex: 1;">
+                        <label>Invoice Date</label>
+                        <input type="date" id="invDate" required>
+                    </div>
+                </div>
+
+                <label>Challan / Completion Cert Number (Optional)</label>
+                <input type="text" id="invDocRef" placeholder="e.g. DC-REF-001 or CC-REF-001">
+
+                <div style="text-align: right; margin-top: 1.5rem;">
+                    <button type="button" class="action-btn" style="margin-right: 1rem; border: none; background: transparent; font-weight: bold; cursor: pointer;" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="cta-button" style="padding: 0.6rem 1.5rem; background: #3b82f6;">Generate & Print</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        let allApprovedQuotations = [];
+        let allInvoices = [];
+        let currentTab = 'IT15';
+
+        function closeModal() {
+            document.getElementById('generateInvoiceModal').style.display = 'none';
+        }
+
+        async function initDashboard() {
+            // Load Quotations for dropdown
+            try {
+                const res = await fetch('/api/quotations', { headers: { 'Authorization': `Bearer ${token}` } });
+                const records = await res.json();
+                allApprovedQuotations = records.filter(r => r.data && r.data.status === 'Approved');
+                
+                const select = document.getElementById('invQuote');
+                allApprovedQuotations.forEach(q => {
+                    const opt = document.createElement('option');
+                    opt.value = q.id;
+                    opt.textContent = `${q.data.refNumber || 'N/A'} - ${q.data.subject || 'No Subject'} (${q.data.clientName || 'Unknown'})`;
+                    select.appendChild(opt);
+                });
+            } catch (e) {
+                console.error("Failed to load quotations", e);
+            }
+
+            await loadInvoices();
+        }
+
+        async function loadInvoices() {
+            try {
+                const res = await fetch('/api/invoices', { headers: { 'Authorization': `Bearer ${token}` } });
+                allInvoices = await res.json();
+                renderInvoices();
+            } catch (e) {
+                console.error("Failed to load invoices", e);
+            }
+        }
+
+        function switchTab(type) {
+            currentTab = type;
+            const btns = document.querySelectorAll('.tab-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            let title = type + ' Invoices';
+            if (type === 'IT15') title = 'Normal IT 15% Invoices';
+            if (type === 'IT5') title = 'Normal IT 5.5% Invoices';
+            
+            document.getElementById('tableTitle').textContent = title;
+            renderInvoices();
+        }
+
+        function renderInvoices() {
+            const list = document.getElementById('invoicesList');
+            list.innerHTML = '';
+            
+            const filtered = allInvoices.filter(i => {
+                const taxes = (i.data && i.data.taxes) ? i.data.taxes : {};
+                if (currentTab === 'IT15') return i.type === 'Normal' && taxes.it15;
+                if (currentTab === 'IT5') return i.type === 'Normal' && taxes.it5;
+                return i.type === currentTab;
+            });
+            
+            if (filtered.length === 0) {
+                list.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No invoices generated for this category yet.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(inv => {
+                const data = inv.data || {};
+                
+                // Find matching quote
+                const quote = allApprovedQuotations.find(q => q.data.refNumber === data.quoteRef);
+                const qId = quote ? quote.id : null;
+                const isInvoiced = quote && quote.data && quote.data.invoiced;
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-family: monospace; color: var(--primary); font-weight: bold;">${data.invoiceRef || '-'}</td>
+                    <td style="font-family: monospace; color: #ccc;">${data.quoteRef || '-'}</td>
+                    <td>${data.clientName || '-'}</td>
+                    <td style="font-weight: bold; color: white;">${data.subject || '-'}</td>
+                    <td style="font-weight: bold; color: #10b981;">PKR ${(inv.amount || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td style="color: var(--text-muted); font-size: 0.85rem;">${data.invoiceDate || new Date(inv.created_at).toLocaleDateString()}</td>
+                    <td style="text-align: right;">
+                        <button class="action-btn" style="background: rgba(59, 130, 246, 0.2); color: #3b82f6; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; border: 1px solid #3b82f6;" onclick="printInvoice(${inv.id})">🖨️ Print</button>
+                        ${qId ? (isInvoiced ? `<button class="action-btn" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; border: 1px solid transparent; margin-left: 0.5rem; text-decoration: underline;" onclick="toggleInvoiced(${qId}, false)">❌ Undo Invoiced</button>` : `<button class="action-btn" style="background: rgba(139, 92, 246, 0.2); color: #8b5cf6; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; border: 1px solid #8b5cf6; margin-left: 0.5rem;" onclick="toggleInvoiced(${qId}, true)">✅ Mark as Invoiced</button>`) : ''}
+                    </td>
+                `;
+                list.appendChild(tr);
+            });
+        }
+
+        async function toggleInvoiced(qId, isInvoicing) {
+            const msg = isInvoicing ? 'Are you sure you want to mark this project as Invoiced? This will update the Investor Dashboard.' : 'Are you sure you want to UNDO the Invoiced status?';
+            if(confirm(msg)) {
+                try {
+                    const res = await fetch(`/api/quotations/${qId}/toggle-invoiced`, {
+                        method: 'PUT',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if(res.ok) {
+                        initDashboard(); // reload quotes and invoices
+                    } else {
+                        alert('Failed to update status.');
+                    }
+                } catch(e) {
+                    alert('Connection error');
+                }
+            }
+        }
+
+        function openGenerateModal() {
+            let defType = currentTab;
+            if (currentTab === 'IT15' || currentTab === 'IT5') defType = 'Normal';
+            
+            document.getElementById('invType').value = defType;
+            document.getElementById('invQuote').value = '';
+            document.getElementById('quoteSummary').style.display = 'none';
+            document.getElementById('invDocRef').value = '';
+            document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
+            
+            document.getElementById('generateInvoiceModal').style.display = 'flex';
+        }
+
+        function quoteSelected() {
+            const qId = document.getElementById('invQuote').value;
+            const summary = document.getElementById('quoteSummary');
+            
+            if (!qId) {
+                summary.style.display = 'none';
+                return;
+            }
+            
+            const quote = allApprovedQuotations.find(q => q.id == qId);
+            if (quote) {
+                summary.style.display = 'block';
+                summary.innerHTML = `<b>Client:</b> ${quote.data.clientName || '-'}<br><b>Subject:</b> ${quote.data.subject || '-'}<br><b>Total:</b> PKR ${(quote.data.grandTotal || 0).toLocaleString()}`;
+            }
+        }
+
+        document.getElementById('invoiceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const qId = document.getElementById('invQuote').value;
+            const invType = document.getElementById('invType').value;
+            const invDate = document.getElementById('invDate').value;
+            const invDocRef = document.getElementById('invDocRef').value;
+            
+            const quote = allApprovedQuotations.find(q => q.id == qId);
+            if(!quote) return;
+            
+            // Build payload
+            const payload = {
+                type: invType,
+                quoteRef: quote.data.refNumber,
+                clientName: quote.data.clientName,
+                address: quote.data.address,
+                contactNumber: quote.data.contactNumber,
+                subject: quote.data.subject,
+                tenderOpeningDate: quote.data.tenderOpeningDate || null,
+                woNumber: quote.data.wo_number || null,
+                woDate: quote.data.wo_date || null,
+                items: quote.data.items,
+                subTotal: quote.data.subTotal,
+                grandTotal: quote.data.grandTotal,
+                gstAmount: quote.data.gstAmount,
+                taxes: quote.data.taxes,
+                invoiceDate: invDate,
+                associatedDocRef: invDocRef
+            };
+
+            try {
+                const res = await fetch('/api/invoices', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (res.ok) {
+                    const rData = await res.json();
+                    
+                    // Add invoiceRef to payload for printing
+                    payload.invoiceRef = rData.invoiceRef;
+                    
+                    localStorage.setItem('printInvoiceData', JSON.stringify(payload));
+                    
+                    closeModal();
+                    await loadInvoices();
+                    window.open('invoice-print.html', '_blank');
+                } else {
+                    const err = await res.json();
+                    alert(err.message || 'Error generating invoice');
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error connecting to server.");
+            }
+        });
+
+        function printInvoice(id) {
+            const inv = allInvoices.find(i => i.id == id);
+            if (inv) {
+                localStorage.setItem('printInvoiceData', JSON.stringify(inv.data));
+                window.open('invoice-print.html', '_blank');
+            }
+        }
+
+        initDashboard();
+    </script>
+
+    <script>
+    // Hide Admin Portal link for non-admin roles
+    (function() {
+        var role = localStorage.getItem('role');
+        if (role !== 'Admin' && role !== 'Managing Director') {
+            document.addEventListener('DOMContentLoaded', function() {
+                var links = document.querySelectorAll('.nav-links a');
+                links.forEach(function(a) {
+                    if (a.href.indexOf('admin-portal') !== -1 || a.href.indexOf('partners-dashboard') !== -1) {
+                        a.style.display = 'none';
+                    }
+                });
+            });
+        }
+    })();
+    </script>
+</body>
+</html>

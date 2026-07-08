@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Expenses - Horizon Goods</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .filter-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-container select {
+            background: rgba(255,255,255,0.05);
+            color: white;
+            border: 1px solid var(--card-border);
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: white; 
+            color: black;
+            border: 1px solid #ccc;
+            padding: 2rem; border-radius: 12px; width: 90%; max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content h3, .modal-content label {
+            color: black !important;
+            font-weight: bold;
+        }
+        .modal-content input, .modal-content select, .modal-content textarea {
+            background-color: white !important;
+            color: black !important;
+            border: 1px solid #aaa !important;
+            margin-bottom: 1rem;
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 6px;
+        }
+        
+        .cat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            transition: background 0.2s;
+        }
+        .cat-row:hover {
+            background: rgba(255,255,255,0.02);
+        }
+        .cat-name {
+            font-weight: 500;
+        }
+        .cat-val {
+            font-family: monospace;
+            font-size: 1.1rem;
+            color: #ef4444;
+            font-weight: bold;
+        }
+        .project-val {
+            color: #3b82f6;
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html" class="active">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" id="logoutBtn" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Logout</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div>
+                <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Company Expenses</h2>
+                <p style="color: var(--text-muted);">Track general company overheads and aggregated project costs.</p>
+            </div>
+            <div>
+                <button class="cta-button" onclick="document.getElementById('addExpenseModal').style.display='flex'">➕ Add Company Expense</button>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem;">
+            <div class="filter-container" style="margin-bottom: 0;">
+                <select id="monthFilter" onchange="renderExpenses()">
+                    <option value="All">All Months</option>
+                </select>
+                <select id="yearFilter" onchange="renderExpenses()">
+                    <option value="All">All Years</option>
+                </select>
+            </div>
+            
+            <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); padding: 1rem 2rem; border-radius: 8px; text-align: right;">
+                <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.3rem;">Total Monthly Expenses</div>
+                <div style="font-size: 1.5rem; font-weight: bold; color: #ef4444;">PKR <span id="grandTotal">0.00</span></div>
+            </div>
+        </div>
+
+        <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+            <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem;">Expense Breakdown</h3>
+            <div id="expenseList">
+                <!-- Injected by JS -->
+            </div>
+        </div>
+
+        <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem;">
+                <h3 style="margin: 0;">Project-Wise Expenses Data</h3>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">*Auto-fetched Food, Fuel/Transportation, and Miscellaneous</span>
+            </div>
+            <table class="modal-table" style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="border-bottom: 1px solid var(--card-border); text-align: left;">
+                        <th style="padding: 1rem;">Date</th>
+                        <th style="padding: 1rem;">Project Ref</th>
+                        <th style="padding: 1rem;">Project Subject</th>
+                        <th style="padding: 1rem;">Category</th>
+                        <th style="padding: 1rem;">Description</th>
+                        <th style="padding: 1rem; text-align: right;">Amount (PKR)</th>
+                    </tr>
+                </thead>
+                <tbody id="projectExpensesTable">
+                    <!-- Injected by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add Overhead Expense Modal -->
+    <div id="addExpenseModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1.5rem;">🏢 Record Company Expense</h3>
+            <form id="expenseForm">
+                <label>Date</label>
+                <input type="date" id="expDate" required>
+
+                <label>Category</label>
+                <select id="expCategory" required>
+                    <!-- Injected by JS -->
+                </select>
+
+                <label>Amount (PKR)</label>
+                <input type="number" step="0.01" id="expAmount" required>
+
+                <label>Description / Details</label>
+                <textarea id="expDesc" rows="3" placeholder="e.g. November Office Rent for DHA..."></textarea>
+
+                <div style="text-align: right; margin-top: 1.5rem;">
+                    <button type="button" class="action-btn" style="margin-right: 1rem; border: none; background: transparent; font-weight: bold; cursor: pointer;" onclick="document.getElementById('addExpenseModal').style.display='none'">Cancel</button>
+                    <button type="submit" class="cta-button" style="padding: 0.6rem 1.5rem; background: #ef4444;">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+
+        const CATEGORIES = [
+            "Salaries & Wages",
+            "Office Rent",
+            "Electricity Bills",
+            "Internet & Telephone",
+            "Fuel & Transportation",
+            "Vehicle Maintenance",
+            "Office Supplies & Stationery",
+            "Printing & Photocopying",
+            "Marketing & Advertising",
+            "Legal & Professional Fees",
+            "Bank Charges",
+            "Software & License Fees",
+            "Security Expenses",
+            "Cleaning & Maintenance",
+            "Travel & Accommodation",
+            "Entertainment & Refreshments",
+            "Food",
+            "Training & Development",
+            "Depreciation Expense",
+            "Repair & Maintenance",
+            "Miscellaneous Expenses"
+        ];
+
+        let allExpenses = [];
+
+        async function init() {
+            // Populate Dropdown
+            const catSelect = document.getElementById('expCategory');
+            CATEGORIES.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                catSelect.appendChild(opt);
+            });
+
+            document.getElementById('expDate').valueAsDate = new Date();
+
+            await loadData();
+        }
+
+        async function loadData() {
+            try {
+                const res = await fetch('/api/expenses', { headers: { 'Authorization': `Bearer ${token}` } });
+                allExpenses = await res.json();
+                populateFilters();
+                renderExpenses();
+            } catch (e) {
+                console.error("Failed to load expenses", e);
+            }
+        }
+
+        function populateFilters() {
+            const months = new Set();
+            const years = new Set();
+
+            allExpenses.forEach(exp => {
+                const dStr = (exp.data && exp.data.date) ? exp.data.date : exp.created_at;
+                const d = new Date(dStr);
+                if (!isNaN(d.getTime())) {
+                    months.add(d.getMonth() + 1);
+                    years.add(d.getFullYear());
+                }
+            });
+
+            const mSel = document.getElementById('monthFilter');
+            mSel.innerHTML = '<option value="All">All Months</option>';
+            [...months].sort((a,b)=>a-b).forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = new Date(2000, m - 1, 1).toLocaleString('default', { month: 'long' });
+                mSel.appendChild(opt);
+            });
+
+            const ySel = document.getElementById('yearFilter');
+            ySel.innerHTML = '<option value="All">All Years</option>';
+            [...years].sort((a,b)=>b-a).forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y;
+                ySel.appendChild(opt);
+            });
+            
+            // Set default to current month/year
+            const now = new Date();
+            if([...months].includes(now.getMonth()+1)) mSel.value = now.getMonth()+1;
+            if([...years].includes(now.getFullYear())) ySel.value = now.getFullYear();
+        }
+
+        function renderExpenses() {
+            const selectedMonth = document.getElementById('monthFilter').value;
+            const selectedYear = document.getElementById('yearFilter').value;
+
+            // Filter expenses by date
+            const filtered = allExpenses.filter(exp => {
+                const dStr = (exp.data && exp.data.date) ? exp.data.date : exp.created_at;
+                const d = new Date(dStr);
+                if (selectedMonth !== 'All' && (d.getMonth() + 1).toString() !== selectedMonth) return false;
+                if (selectedYear !== 'All' && d.getFullYear().toString() !== selectedYear) return false;
+                return true;
+            });
+
+            // Map amounts to categories
+            const totals = {};
+            CATEGORIES.forEach(c => totals[c] = 0);
+
+            const projTable = document.getElementById('projectExpensesTable');
+            projTable.innerHTML = '';
+            let projRows = '';
+
+            filtered.forEach(exp => {
+                const data = exp.data || {};
+                const amt = parseFloat(exp.amount || 0);
+                const cat = data.category;
+                
+                let mappedCat = cat;
+
+                if (data.project_ref && data.project_ref !== 'COMPANY_OVERHEAD') {
+                    if (cat === 'Food') mappedCat = 'Food';
+                    else if (cat === 'Fuel' || cat === 'Transportation' || cat === 'Travel & Logistics') mappedCat = 'Fuel & Transportation';
+                    else if (cat === 'Miscellaneous Charges' || cat === 'Miscellaneous') mappedCat = 'Miscellaneous Expenses';
+                    else return; // Completely ignore everything else (Labor, Material, Accommodation, etc)
+
+                    // Add to project-wise table
+                    const dStr = data.date || exp.created_at;
+                    const dateFormatted = new Date(dStr).toLocaleDateString();
+                    const displayAmt = amt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                    projRows += `
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 1rem;">${dateFormatted}</td>
+                            <td style="padding: 1rem; color: #3b82f6; font-weight: 500;">${data.project_ref}</td>
+                            <td style="padding: 1rem;">${data.project_subject || '-'}</td>
+                            <td style="padding: 1rem; color: #10b981;">${cat}</td>
+                            <td style="padding: 1rem;">${data.description || '-'}</td>
+                            <td style="padding: 1rem; text-align: right; font-family: monospace;">${displayAmt}</td>
+                        </tr>
+                    `;
+                }
+                
+                if (totals.hasOwnProperty(mappedCat)) {
+                    totals[mappedCat] += amt;
+                } else {
+                    totals["Miscellaneous Expenses"] += amt;
+                }
+            });
+
+            const list = document.getElementById('expenseList');
+            list.innerHTML = '';
+            
+            let grandTotal = 0;
+
+            CATEGORIES.forEach(cat => {
+                const amt = totals[cat];
+                grandTotal += amt;
+                
+                const displayAmt = amt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+                const row = document.createElement('div');
+                row.className = 'cat-row';
+                row.innerHTML = `
+                    <div class="cat-name">${cat}</div>
+                    <div class="cat-val">${amt > 0 ? displayAmt : '-'}</div>
+                `;
+                list.appendChild(row);
+            });
+
+            if (projRows === '') {
+                projTable.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">No auto-fetched project expenses found for this period.</td></tr>';
+            } else {
+                projTable.innerHTML = projRows;
+            }
+
+            document.getElementById('grandTotal').textContent = grandTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const payload = {
+                project_ref: 'COMPANY_OVERHEAD',
+                project_subject: 'General Company Overhead',
+                category: document.getElementById('expCategory').value,
+                date: document.getElementById('expDate').value,
+                description: document.getElementById('expDesc').value,
+                amount: parseFloat(document.getElementById('expAmount').value)
+            };
+
+            try {
+                const res = await fetch('/api/expenses', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (res.ok) {
+                    document.getElementById('addExpenseModal').style.display = 'none';
+                    document.getElementById('expenseForm').reset();
+                    document.getElementById('expDate').valueAsDate = new Date();
+                    await loadData();
+                } else {
+                    alert("Failed to save expense.");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Error saving expense.");
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Horizon Goods & Services LLP</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            background: var(--bg-dark, #0a0a0f);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-page::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 50%, rgba(59, 130, 246, 0.06) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 50%, rgba(168, 85, 247, 0.04) 0%, transparent 50%);
+            animation: bgPulse 15s ease-in-out infinite alternate;
+        }
+
+        @keyframes bgPulse {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-5%, 3%); }
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        .login-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #3b82f6, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .login-header p {
+            color: rgba(255,255,255,0.4);
+            font-size: 1rem;
+            font-weight: 300;
+        }
+
+        .portals-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            width: 100%;
+            max-width: 1100px;
+            position: relative;
+            z-index: 10;
+        }
+
+        @media (max-width: 900px) {
+            .portals-grid {
+                grid-template-columns: 1fr;
+                max-width: 420px;
+            }
+        }
+
+        .portal-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 2.5rem 2rem;
+            backdrop-filter: blur(20px);
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .portal-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 24px 24px 0 0;
+            transition: height 0.4s ease;
+        }
+
+        .portal-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Admin — Blue */
+        .portal-admin::before { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+        .portal-admin:hover { border-color: rgba(59, 130, 246, 0.3); box-shadow: 0 20px 60px rgba(59, 130, 246, 0.1); }
+        .portal-admin .portal-icon { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+        .portal-admin .portal-btn { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .portal-admin .portal-btn:hover { box-shadow: 0 8px 30px rgba(59, 130, 246, 0.4); }
+
+        /* Employee — Emerald */
+        .portal-employee::before { background: linear-gradient(90deg, #10b981, #059669); }
+        .portal-employee:hover { border-color: rgba(16, 185, 129, 0.3); box-shadow: 0 20px 60px rgba(16, 185, 129, 0.1); }
+        .portal-employee .portal-icon { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .portal-employee .portal-btn { background: linear-gradient(135deg, #10b981, #059669); }
+        .portal-employee .portal-btn:hover { box-shadow: 0 8px 30px rgba(16, 185, 129, 0.4); }
+
+        /* Investor — Amber */
+        .portal-investor::before { background: linear-gradient(90deg, #f59e0b, #d97706); }
+        .portal-investor:hover { border-color: rgba(245, 158, 11, 0.3); box-shadow: 0 20px 60px rgba(245, 158, 11, 0.1); }
+        .portal-investor .portal-icon { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+        .portal-investor .portal-btn { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .portal-investor .portal-btn:hover { box-shadow: 0 8px 30px rgba(245, 158, 11, 0.4); }
+
+        .portal-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 1.5rem auto;
+        }
+
+        .portal-card h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 0.4rem;
+        }
+
+        .portal-card .portal-desc {
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.4);
+            margin-bottom: 1.8rem;
+            line-height: 1.5;
+        }
+
+        .portal-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .portal-form input {
+            width: 100%;
+            padding: 0.85rem 1.2rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .portal-form input:focus {
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+        }
+
+        .portal-form input::placeholder {
+            color: rgba(255,255,255,0.3);
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-group .toggle-pw {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            user-select: none;
+            font-size: 1rem;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+        .input-group .toggle-pw:hover { opacity: 0.9; }
+
+        .portal-btn {
+            width: 100%;
+            padding: 0.85rem;
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 0.5rem;
+        }
+
+        .portal-btn:hover { transform: translateY(-2px); }
+        .portal-btn:active { transform: translateY(0); }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 0.82rem;
+            min-height: 1.2rem;
+            transition: opacity 0.3s;
+        }
+
+        .forgot-link {
+            color: rgba(255,255,255,0.35);
+            font-size: 0.82rem;
+            text-decoration: none;
+            margin-top: 0.5rem;
+            transition: color 0.2s;
+        }
+        .forgot-link:hover { color: rgba(255,255,255,0.7); }
+
+        /* Change Password Overlay */
+        .forgot-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .forgot-overlay.active { display: flex; }
+
+        .forgot-box {
+            background: rgba(15, 15, 25, 0.95);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 2.5rem 2rem;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .forgot-box h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .forgot-box p {
+            color: rgba(255,255,255,0.4);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .forgot-box .portal-form { gap: 1rem; }
+
+        .forgot-box .portal-btn {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+
+        .back-link {
+            color: rgba(255,255,255,0.4);
+            font-size: 0.85rem;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 1rem;
+        }
+        .back-link:hover { color: rgba(255,255,255,0.7); }
+    </style>
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-header">
+            <h1>Horizon Goods & Services LLP</h1>
+            <p>Enterprise Resource Planning System</p>
+        </div>
+
+        <div class="portals-grid">
+            <!-- Administration Portal -->
+            <div class="portal-card portal-admin">
+                <div class="portal-icon">🛡️</div>
+                <h3>Administration</h3>
+                <p class="portal-desc">Full system access for administrators and managing directors</p>
+                <form class="portal-form" id="adminForm">
+                    <input type="text" id="adminUser" placeholder="Admin Username" required>
+                    <div class="input-group">
+                        <input type="password" id="adminPass" placeholder="Password" required>
+                        <span class="toggle-pw" onclick="togglePw('adminPass', this)">👁️</span>
+                    </div>
+                    <div class="error-msg" id="adminError"></div>
+                    <button type="submit" class="portal-btn">Login as Admin</button>
+                    <div style="display: flex; justify-content: space-between; margin-top: 1rem;">
+                        <a href="#" class="forgot-link" style="margin-top: 0;" onclick="openForgot(event)">Change Password?</a>
+                        <a href="#" class="forgot-link" style="margin-top: 0;" onclick="openRecover(event)">Forgot Password?</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Employee Portal -->
+            <div class="portal-card portal-employee">
+                <div class="portal-icon">👤</div>
+                <h3>Employee</h3>
+                <p class="portal-desc">Operational access to quotations, expenses, and project tracking</p>
+                <form class="portal-form" id="employeeForm">
+                    <input type="text" id="empUser" placeholder="Employee Username" required>
+                    <div class="input-group">
+                        <input type="password" id="empPass" placeholder="Password" required>
+                        <span class="toggle-pw" onclick="togglePw('empPass', this)">👁️</span>
+                    </div>
+                    <div class="error-msg" id="empError"></div>
+                    <button type="submit" class="portal-btn">Login as Employee</button>
+                    <div style="display: flex; justify-content: space-between; margin-top: 1rem;">
+                        <a href="#" class="forgot-link" style="margin-top: 0;" onclick="openForgot(event)">Change Password?</a>
+                        <a href="#" class="forgot-link" style="margin-top: 0;" onclick="openRecover(event)">Forgot Password?</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Investor Portal -->
+            <div class="portal-card portal-investor">
+                <div class="portal-icon">📊</div>
+                <h3>Investor</h3>
+                <p class="portal-desc">View-only access to projects you have invested in</p>
+                <form class="portal-form" id="investorForm">
+                    <input type="text" id="invUser" placeholder="Investor Username" required>
+                    <div class="input-group">
+                        <input type="password" id="invPass" placeholder="Password" required>
+                        <span class="toggle-pw" onclick="togglePw('invPass', this)">👁️</span>
+                    </div>
+                    <div class="error-msg" id="invError"></div>
+                    <button type="submit" class="portal-btn">Login as Investor</button>
+                    <div style="display: flex; justify-content: space-between; margin-top: 1rem;">
+                        <a href="#" class="forgot-link" style="margin-top: 0;" onclick="openForgot(event)">Change Password?</a>
+                        <a href="#" class="forgot-link" style="margin-top: 0;" onclick="openRecover(event)">Forgot Password?</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Change Password Overlay -->
+    <div class="forgot-overlay" id="forgotOverlay">
+        <div class="forgot-box">
+            <h2>🔑 Change Password</h2>
+            <p id="forgotDesc">Enter your username and old password to set a new password.</p>
+            <form class="portal-form" id="forgotForm">
+                <input type="text" id="forgotUsername" placeholder="Username" required>
+                <div class="input-group" style="margin-bottom: 0.2rem;">
+                    <input type="password" id="oldPassword" placeholder="Old Password" required>
+                    <span class="toggle-pw" onclick="togglePw('oldPassword', this)">👁️</span>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="newPassword" placeholder="New Password" required>
+                    <span class="toggle-pw" onclick="togglePw('newPassword', this)">👁️</span>
+                </div>
+                <div class="error-msg" id="forgotMessage"></div>
+                <button type="submit" id="resetPwBtn" class="portal-btn">Update Password</button>
+                <a href="#" class="back-link" onclick="closeForgot(event)">← Back to Login</a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Recover Password Overlay (OTP) -->
+    <div class="forgot-overlay" id="recoverOverlay">
+        <div class="forgot-box">
+            <h2>🔑 Recover Password</h2>
+            <p id="recoverDesc">Enter your username to receive an OTP via email.</p>
+            <form class="portal-form" id="recoverForm">
+                <input type="text" id="recUsername" placeholder="Username" required>
+                <div id="otpSection" style="display: none;">
+                    <input type="text" id="otpInput" placeholder="Enter 6-digit OTP" style="margin-bottom: 1rem;">
+                    <div class="input-group">
+                        <input type="password" id="recNewPassword" placeholder="New Password">
+                        <span class="toggle-pw" onclick="togglePw('recNewPassword', this)">👁️</span>
+                    </div>
+                </div>
+                <div class="error-msg" id="recoverMessage"></div>
+                <button type="button" id="sendOtpBtn" class="portal-btn">Send OTP to Admin</button>
+                <button type="submit" id="verifyOtpBtn" class="portal-btn" style="display: none;">Verify & Reset</button>
+                <a href="#" class="back-link" onclick="closeRecover(event)">← Back to Login</a>
+            </form>
+        </div>
+    </div>
+
+    <script src="supabase-config.js"></script>
+    <script>
+        function togglePw(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.textContent = '🙈';
+            } else {
+                input.type = 'password';
+                icon.textContent = '👁️';
+            }
+        }
+
+        function openForgot(e) {
+            e.preventDefault();
+            document.getElementById('forgotOverlay').classList.add('active');
+        }
+
+        function closeForgot(e) {
+            e.preventDefault();
+            document.getElementById('forgotOverlay').classList.remove('active');
+        }
+
+        function openRecover(e) {
+            e.preventDefault();
+            document.getElementById('recoverOverlay').classList.add('active');
+        }
+
+        function closeRecover(e) {
+            e.preventDefault();
+            document.getElementById('recoverOverlay').classList.remove('active');
+        }
+
+        // Shared login function — queries Supabase directly
+        async function doLogin(username, password, errorElId, expectedRoles) {
+            const errorEl = document.getElementById(errorElId);
+            errorEl.textContent = '';
+
+            try {
+                // Query users table directly from Supabase
+                const users = await db.select('users', '*', { username: username });
+
+                if (!users || users.length === 0) {
+                    errorEl.textContent = 'Invalid credentials';
+                    return;
+                }
+
+                const user = users[0];
+
+                // Plaintext password comparison (passwords stored as plaintext in Supabase)
+                if (user.password !== password) {
+                    errorEl.textContent = 'Invalid credentials';
+                    return;
+                }
+
+                // Validate role matches the portal they used
+                if (!expectedRoles.includes(user.role)) {
+                    errorEl.textContent = `Access denied. This account is not registered as ${expectedRoles[0]}.`;
+                    return;
+                }
+
+                // Store user session in localStorage
+                const userData = {
+                    id: user.id,
+                    username: user.username,
+                    role: user.role,
+                    linked_client: user.linked_client,
+                    committed_amount: user.committed_amount,
+                    profit_percentage: user.profit_percentage
+                };
+                localStorage.setItem('currentUser', JSON.stringify(userData));
+                localStorage.setItem('token', 'direct-supabase-session');
+                localStorage.setItem('role', user.role);
+                localStorage.setItem('username', user.username);
+
+                // Redirect based on role
+                if (user.role === 'Investor') {
+                    window.location.href = 'investor-dashboard.html';
+                } else {
+                    window.location.href = 'index.html';
+                }
+
+            } catch (err) {
+                console.error('Login error:', err);
+                errorEl.textContent = 'Connection error. Please try again.';
+            }
+        }
+
+        // Admin form
+        document.getElementById('adminForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('adminUser').value;
+            const p = document.getElementById('adminPass').value;
+            doLogin(u, p, 'adminError', ['Admin', 'Managing Director']);
+        });
+
+        // Employee form
+        document.getElementById('employeeForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('empUser').value;
+            const p = document.getElementById('empPass').value;
+            doLogin(u, p, 'empError', ['Staff', 'Employee']);
+        });
+
+        // Investor form
+        document.getElementById('investorForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('invUser').value;
+            const p = document.getElementById('invPass').value;
+            doLogin(u, p, 'invError', ['Investor']);
+        });
+
+        // Change Password — directly updates Supabase
+        document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('forgotUsername').value;
+            const oldPassword = document.getElementById('oldPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const msgEl = document.getElementById('forgotMessage');
+
+            try {
+                // Verify old password
+                const users = await db.select('users', '*', { username: username });
+                if (!users || users.length === 0) {
+                    msgEl.textContent = 'User not found';
+                    msgEl.style.color = '#ef4444';
+                    return;
+                }
+
+                if (users[0].password !== oldPassword) {
+                    msgEl.textContent = 'Old password is incorrect';
+                    msgEl.style.color = '#ef4444';
+                    return;
+                }
+
+                // Update password directly in Supabase
+                await db.update('users', { password: newPassword }, { id: users[0].id });
+
+                msgEl.textContent = 'Password updated successfully!';
+                msgEl.style.color = '#10b981';
+
+                setTimeout(() => { 
+                    document.getElementById('forgotForm').reset();
+                    document.getElementById('forgotOverlay').classList.remove('active');
+                    msgEl.textContent = '';
+                }, 2000);
+            } catch (err) {
+                console.error(err);
+                msgEl.textContent = 'Error updating password';
+                msgEl.style.color = '#ef4444';
+            }
+        });
+
+        // OTP Recover Logic — simplified (no email server, just reset directly)
+        document.getElementById('sendOtpBtn').addEventListener('click', async () => {
+            const username = document.getElementById('recUsername').value;
+            const msgEl = document.getElementById('recoverMessage');
+
+            if (!username) {
+                msgEl.textContent = 'Please enter username';
+                return;
+            }
+
+            try {
+                const users = await db.select('users', 'id,username', { username: username });
+                if (!users || users.length === 0) {
+                    msgEl.textContent = 'User not found';
+                    msgEl.style.color = '#ef4444';
+                    return;
+                }
+
+                // Since no backend for email, skip OTP and go straight to reset
+                msgEl.textContent = 'User verified. Enter new password below.';
+                msgEl.style.color = '#10b981';
+                document.getElementById('sendOtpBtn').style.display = 'none';
+                document.getElementById('recUsername').readOnly = true;
+                document.getElementById('otpSection').style.display = 'block';
+                document.getElementById('otpInput').parentElement.style.display = 'none'; // Hide OTP input
+                document.getElementById('verifyOtpBtn').style.display = 'block';
+                document.getElementById('verifyOtpBtn').textContent = 'Reset Password';
+                document.getElementById('recoverDesc').textContent = 'Set a new password for this account.';
+            } catch (err) {
+                msgEl.textContent = 'Connection error';
+                msgEl.style.color = '#ef4444';
+            }
+        });
+
+        // Reset Password directly in Supabase
+        document.getElementById('recoverForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('recUsername').value;
+            const newPassword = document.getElementById('recNewPassword').value;
+            const msgEl = document.getElementById('recoverMessage');
+
+            if (!newPassword) {
+                msgEl.textContent = 'Please enter a new password';
+                msgEl.style.color = '#ef4444';
+                return;
+            }
+
+            try {
+                await db.update('users', { password: newPassword }, { username: username });
+
+                msgEl.textContent = 'Password reset successfully! Redirecting...';
+                msgEl.style.color = '#10b981';
+
+                setTimeout(() => { window.location.reload(); }, 2000);
+            } catch (err) {
+                msgEl.textContent = 'Error resetting password';
+                msgEl.style.color = '#ef4444';
+            }
+        });
+
+        // If already logged in, redirect
+        const existingUser = getCurrentUser();
+        if (existingUser) {
+            if (existingUser.role === 'Investor') {
+                window.location.href = 'investor-dashboard.html';
+            } else {
+                window.location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+</html>

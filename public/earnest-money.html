@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+    (function() {
+        var token = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (!token) { window.location.href = '/login.html'; return; }
+        if (role === 'Investor') { window.location.href = '/investor-dashboard.html'; return; }
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Earnest Money / Bank Guarantee - Horizon Goods</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        .month-item {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .month-item:hover {
+            color: white;
+        }
+        .month-item.active {
+            color: var(--primary);
+            font-weight: bold;
+            list-style-type: square;
+        }
+        .expired-row {
+            background: rgba(239, 68, 68, 0.15) !important;
+        }
+        .expired-badge {
+            background: #ef4444;
+            color: white;
+            font-size: 0.7rem;
+            padding: 0.1rem 0.4rem;
+            border-radius: 10px;
+            margin-top: 0.2rem;
+            display: inline-block;
+        }
+        /* Modal Styles */
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: var(--card-bg); border: 1px solid var(--card-border);
+            padding: 2rem; border-radius: 12px; width: 90%; max-width: 700px;
+        }
+        .modal textarea {
+            width: 100%; height: 300px; background: rgba(0,0,0,0.3); border: 1px solid var(--card-border);
+            color: white; padding: 1rem; border-radius: 8px; font-family: 'Inter', sans-serif; resize: vertical;
+            margin-bottom: 1rem; line-height: 1.5; font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<script src="supabase-api-adapter.js"></script>
+
+    <div class="sidebar">
+        <button class="sidebar-toggle-btn" onclick="document.querySelector('.sidebar').classList.toggle('collapsed'); document.querySelector('.top-nav').classList.toggle('expanded'); document.querySelector('.main-content').classList.toggle('expanded');">☰</button>
+        
+        <div class="logo">
+            <h2 style="display: flex; flex-direction: column; line-height: 0.85;">
+                <span style="font-size: 1.3em; letter-spacing: -1px;">Horizon</span>
+                <span style="font-size: 0.45em; font-weight: 500; color: var(--text-muted); margin-top: 4px; letter-spacing: 1px;">Goods & Services</span>
+            </h2>
+        </div>
+        <nav class="nav-links">
+            <a href="index.html">Dashboard</a>
+            <a href="index.html#erp">Financials</a>
+            <a href="quotations.html">Quotations</a>
+            <a href="work-orders.html">WO / PO</a>
+            <a href="earnest-money.html" class="active">Earnest Money / Bank Guarantee</a>
+            <a href="expenses.html">Project & Expenses</a>
+            <a href="company-expenses.html">Company Expenses</a>
+            <a href="delivery-certificate.html">Delivery / Completion Certificate</a>
+            <a href="invoices.html">Invoices</a>
+            <a href="taxes.html">WHT / IT / GST / SRB</a>
+            <a href="clients.html">Clients</a>
+            <a href="tax-report.html">Report for Tax return</a>
+            <a href="admin-portal.html">Admin Portal</a>
+            <a href="partners-dashboard.html" class="partners-link" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-top: 1rem;">🤝 Partners Dashboard</a>
+            
+    </nav>
+    </div>
+
+    <nav class="top-nav">
+        
+        <div class="auth-links" style="display: flex; gap: 1.5rem; align-items: center; margin-left: 3rem;">
+            <a href="login.html" class="login-link" style="color: var(--primary); font-weight: 600; text-decoration: none;">Login</a>
+        </div>
+        <div class="nav-links" style="margin-left: auto; justify-content: flex-end;">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#about">About Us</a>
+            <a href="index.html#contact">Contact</a>
+            
+        </div>
+        
+    </nav>
+
+    <div class="main-content portal-container">
+        <div style="text-align: center; margin-bottom: 3rem;">
+            <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Earnest Money & Bank Guarantees</h2>
+            <p style="color: var(--text-muted);">Select a month to view tracked deposits and expiries.</p>
+        </div>
+
+        <div style="display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap;">
+            
+            <!-- Left side: Data Table -->
+            <div class="card" style="flex: 1; min-width: 600px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3 id="selectedMonthTitle">Loading...</h3>
+                    <input type="text" id="searchEM" placeholder="Search in this month..." style="width: 250px; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--primary); background: rgba(0,0,0,0.2); color: white;" onkeyup="filterTable()">
+                </div>
+                
+                <table class="data-table" style="width: 100%; text-align: left;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Client Name</th>
+                            <th>Amount (PKR)</th>
+                            <th>Expiry Date</th>
+                            <th>Status</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="emTableBody">
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2" style="text-align: right; font-weight: bold; padding: 1rem;">Total Deposited:</td>
+                            <td id="emTotalAmount" style="font-weight: bold; color: var(--primary); font-size: 1.1rem; padding: 1rem;">PKR 0.00</td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Right side: Month Bullets -->
+            <div class="card" style="width: 250px; background: rgba(255,255,255,0.03);">
+                <h3>2026 Filter</h3>
+                <ul id="monthList" style="list-style-type: disc; padding-left: 1.5rem; margin-top: 1rem; color: var(--text-muted); line-height: 2.2; font-size: 1.1rem;">
+                    <!-- Injected by JS -->
+                </ul>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Letter Editor Modal -->
+    <div id="letterModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1rem;">Edit Request Letter</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">Amend the text below. The Letterhead, Date, Addressee, and Signatures will be added automatically to the final PDF.</p>
+            <textarea id="letterBody"></textarea>
+            <div style="text-align: right;">
+                <button type="button" class="action-btn" style="color: var(--text-muted); margin-right: 1rem;" onclick="closeModal()">Cancel</button>
+                <button type="button" class="cta-button" id="downloadPdfBtn">Download PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        let currentEM = null;
+        let allRecords = [];
+        let activeMonthYear = '';
+        
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                if(e) e.preventDefault();
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('username');
+                window.location.href = '/login.html';
+            });
+        }
+const monthsList = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+
+        function filterTable() {
+            const filter = document.getElementById('searchEM').value.toLowerCase();
+            const trs = document.getElementById('emTableBody').querySelectorAll('tr');
+            
+            trs.forEach(tr => {
+                let text = tr.getAttribute('data-search').toLowerCase();
+                if (text.includes(filter)) {
+                    tr.style.display = '';
+                } else {
+                    tr.style.display = 'none';
+                }
+            });
+        }
+
+        function openLetterModal(id) {
+            const r = allRecords.find(x => x.id === id);
+            if(!r) return;
+            currentEM = r;
+            const qDate = (r.data && r.data.quotation_date) ? r.data.quotation_date : 'N/A';
+            const amt = r.amount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            
+            document.getElementById('letterBody').value = 
+                "Dear Sir/Madam,\n\n" +
+                "This is with reference to the Quotation / Tender No. " + r.quotation_ref + ", dated " + qDate + ". " +
+                "We successfully participated and completed the required terms as per the quotation.\n\n" +
+                "As the required period of one (01) year has concluded, we hereby request the reversal and release " +
+                "of our Earnest Money / Bank Guarantee deposit amounting to PKR " + amt + ".\n\n" +
+                "Kindly process the release of the aforementioned amount at your earliest convenience. " +
+                "Should you require any further documentation or clarification, please do not hesitate to contact us.\n\n" +
+                "Thank you for your cooperation and continued business relationship.";
+            
+            document.getElementById('letterModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('letterModal').style.display = 'none';
+            currentEM = null;
+        }
+
+        document.getElementById('downloadPdfBtn').addEventListener('click', async () => {
+            if(!currentEM) return;
+            const bodyText = document.getElementById('letterBody').value;
+            
+            const res = await fetch(`/api/earnest-money/${currentEM.id}/pdf`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ body_text: bodyText })
+            });
+            
+            if (res.ok) {
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Reversal_Request_${currentEM.quotation_ref}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+                closeModal();
+            } else {
+                alert("Error generating PDF.");
+            }
+        });
+
+        // Initialize Month List Sidebar
+        function initMonthList() {
+            const ul = document.getElementById('monthList');
+            ul.innerHTML = '';
+            monthsList.forEach(m => {
+                const my = `${m} 2026`;
+                const li = document.createElement('li');
+                li.className = 'month-item';
+                li.textContent = my;
+                li.onclick = () => selectMonth(my, li);
+                ul.appendChild(li);
+            });
+            
+            // Auto select current month or January if not 2026
+            const currentMY = new Date().toLocaleString('default', { month: 'long', year: 'numeric' });
+            let targetMY = currentMY.includes('2026') ? currentMY : 'January 2026';
+            
+            // Find the list item
+            let targetLi = Array.from(ul.children).find(li => li.textContent === targetMY);
+            if(targetLi) selectMonth(targetMY, targetLi);
+        }
+
+        function selectMonth(monthYear, liElement) {
+            activeMonthYear = monthYear;
+            
+            // Update active styling
+            document.querySelectorAll('.month-item').forEach(li => li.classList.remove('active'));
+            if(liElement) liElement.classList.add('active');
+            
+            document.getElementById('selectedMonthTitle').textContent = monthYear;
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('emTableBody');
+            tbody.innerHTML = '';
+            let total = 0;
+            const now = new Date();
+
+            // Filter records for activeMonthYear
+            const filtered = allRecords.filter(r => {
+                const rDate = new Date(r.created_at);
+                const my = rDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+                return my === activeMonthYear;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">No records found for ${activeMonthYear}</td></tr>`;
+            } else {
+                filtered.forEach(r => {
+                    total += r.amount;
+                    const tr = document.createElement('tr');
+                    
+                    let statusColor = '#94a3b8'; 
+                    if (r.status === 'Deposited') statusColor = '#3b82f6';
+                    if (r.status === 'Returned') statusColor = '#10b981';
+                    if (r.status === 'Forfeited' || r.status.includes('Skipped')) statusColor = '#ef4444';
+
+                    let expiryText = "-";
+                    let isExpired = false;
+                    
+                    const qDateStr = (r.data && r.data.quotation_date) ? r.data.quotation_date : r.created_at;
+                    const approvedDateStr = (r.data && r.data.approved_date) ? r.data.approved_date : null;
+                    
+                    if (r.status === 'Deposited' && approvedDateStr) {
+                        const approvedDate = new Date(approvedDateStr);
+                        const oneYearLater = new Date(approvedDate.setFullYear(approvedDate.getFullYear() + 1));
+                        expiryText = oneYearLater.toLocaleDateString();
+                        
+                        if (now > oneYearLater) {
+                            isExpired = true;
+                            tr.className = 'expired-row';
+                        }
+                    }
+
+                    tr.setAttribute('data-search', `${r.client_name} ${r.quotation_ref} ${r.status}`);
+
+                    tr.innerHTML = `
+                        <td>${r.id}</td>
+                        <td>
+                            <div style="font-weight: 600;">${r.client_name}</div>
+                            <div style="font-family: monospace; font-size: 0.8rem; color: var(--text-muted);">${r.quotation_ref}</div>
+                        </td>
+                        <td>PKR ${r.amount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td>
+                            <div style="color: ${isExpired ? '#ef4444' : 'white'}; font-weight: ${isExpired ? 'bold' : 'normal'};">${expiryText}</div>
+                        </td>
+                        <td>
+                            <span style="color: ${statusColor}; font-weight: bold; border: 1px solid ${statusColor}; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.8rem;">${r.status}</span>
+                            ${isExpired ? '<br><span class="expired-badge">EXPIRED</span>' : ''}
+                        </td>
+                        <td style="text-align: right; min-width: 250px;">
+                            ${r.status === 'Pending Deposit' ? `
+                            <button class="action-btn" style="color: #3b82f6;" onclick="updateStatus(${r.id}, 'Deposited')" title="Mark as Deposited">⬇️ Deposit</button>
+                            <button class="action-btn" style="color: #f43f5e;" onclick="updateStatus(${r.id}, 'Skipped')" title="Skip Earnest Money">⏭️ Skip</button>
+                            ` : ''}
+                            ${r.status === 'Deposited' || r.status === 'Pending Return' ? `
+                            <button class="action-btn" style="color: #3b82f6;" onclick="openLetterModal(${r.id})" title="Generate Editable Reversal Letter">📄 Letter</button>
+                            <button class="action-btn" style="color: #10b981;" onclick="updateStatus(${r.id}, 'Returned')" title="Mark Returned">✅ Returned</button>
+                            ` : ''}
+                            <button class="action-btn" onclick="deleteEM(${r.id})" title="Delete">🗑️</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            document.getElementById('emTotalAmount').textContent = `PKR ${total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('searchEM').value = '';
+        }
+
+        async function loadEM() {
+            const res = await fetch('/api/earnest-money', { headers: { 'Authorization': `Bearer ${token}` } });
+            allRecords = await res.json();
+            
+            // Re-render currently active month
+            if(activeMonthYear) {
+                renderTable();
+            }
+        }
+        
+        async function updateStatus(id, newStatus) {
+            if(confirm(`Change status to ${newStatus}?`)) {
+                await fetch(`/api/earnest-money/${id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                await loadEM();
+            }
+        }
+
+        async function deleteEM(id) {
+            if(confirm("Delete record?")) {
+                await fetch(`/api/earnest-money/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` }});
+                await loadEM();
+            }
+        }
+
+        // Boot
+        initMonthList();
+        loadEM();
+    </script>
+    <script src="script.js"></script>
+
+    <script>
+    // Hide Admin Portal link for non-admin roles
+    (function() {
+        var role = localStorage.getItem('role');
+        if (role !== 'Admin' && role !== 'Managing Director') {
+            document.addEventListener('DOMContentLoaded', function() {
+                var links = document.querySelectorAll('.nav-links a');
+                links.forEach(function(a) {
+                    if (a.href.indexOf('admin-portal') !== -1 || a.href.indexOf('partners-dashboard') !== -1) {
+                        a.style.display = 'none';
+                    }
+                });
+            });
+        }
+    })();
+    </script>
+</body>
+</html>
